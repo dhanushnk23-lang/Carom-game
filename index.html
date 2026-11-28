@@ -1,0 +1,3799 @@
+Below is the complete, self-contained, single-file HTML5/CSS/JavaScript
+implementation of Carrom Royale. Save it as index.html and open it directly in
+any desktop or mobile browser, or deploy it for free on any static host (GitHub
+Pages, Netlify, Vercel, Cloudflare Pages) with zero backend servers or build
+tools required.
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Carrom Royale — Offline &amp; P2P Online Carrom</title>
+  <style>
+    :root {
+      --bg-deep: #14110f;
+      --bg-panel: #1f1a17;
+      --bg-card: #29221d;
+      --bg-elevated: #342b24;
+      --border-subtle: rgba(255, 224, 178, 0.12);
+      --border-gold: rgba(245, 196, 105, 0.45);
+      --text-primary: #fbf6ee;
+      --text-secondary: #cbbba8;
+      --text-muted: #938270;
+      --accent-gold: #f0b849;
+      --accent-gold-hover: #f7c967;
+      --accent-emerald: #2ec486;
+      --accent-red: #e85d5d;
+      --accent-blue: #4da3ff;
+      --shadow-lg: 0 18px 45px rgba(0, 0, 0, 0.55);
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top center, #2a2018 0%, var(--bg-deep) 65%);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: rgba(24, 19, 16, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f3c15a, #b87324);
+      display: grid;
+      place-items: center;
+      color: #1c130a;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 12px rgba(240, 184, 73, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand small {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--accent-gold);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-gold);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-gold), #d59429);
+      color: #1c1308;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--accent-gold-hover), #e2a235);
+      border-color: transparent;
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #2ec486, #1d9663);
+      color: #072215;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-danger {
+      background: rgba(232, 93, 93, 0.15);
+      border-color: rgba(232, 93, 93, 0.4);
+      color: #ff9c9c;
+    }
+
+    .profile-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px 5px 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .profile-pill:hover {
+      border-color: var(--border-gold);
+    }
+
+    .avatar-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .coin-tag {
+      background: rgba(240, 184, 73, 0.15);
+      color: var(--accent-gold);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    /* Main Arena Layout */
+    .arena {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: grid;
+      grid-template-columns: 270px minmax(300px, 1fr) 270px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .player-card {
+      position: relative;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .player-card.active-turn {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 0 1px rgba(240, 184, 73, 0.35), 0 10px 30px rgba(240, 184, 73, 0.12);
+    }
+
+    .player-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-avatar-lg {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .player-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .player-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .badge-white {
+      background: #f5efe3;
+      color: #211b15;
+    }
+
+    .badge-black {
+      background: #232120;
+      color: #f3ece1;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .badge-verified {
+      background: rgba(46, 196, 134, 0.18);
+      color: var(--accent-emerald);
+    }
+
+    .badge-ai {
+      background: rgba(77, 163, 255, 0.18);
+      color: var(--accent-blue);
+    }
+
+    .badge-warn {
+      background: rgba(232, 93, 93, 0.18);
+      color: #ff9c9c;
+    }
+
+    .badge-queen {
+      background: rgba(226, 62, 87, 0.2);
+      color: #ff7a8d;
+      border: 1px solid rgba(226, 62, 87, 0.45);
+    }
+
+    .turn-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      box-shadow: 0 0 10px var(--accent-gold);
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .active-turn .turn-dot {
+      display: inline-block;
+      animation: pulse 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.6; }
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .score-big {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+    }
+
+    .pieces-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .mini-disc {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .mini-disc.white {
+      background: radial-gradient(circle at 35% 35%, #fffdf8, #d9cbb2);
+      border: 1px solid #9e8d73;
+    }
+
+    .mini-disc.black {
+      background: radial-gradient(circle at 35% 35%, #555, #181818);
+      border: 1px solid #666;
+    }
+
+    .mini-disc.pocketed {
+      opacity: 0.2;
+      transform: scale(0.8);
+    }
+
+    /* Center Board Area */
+    .board-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-banner {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+    }
+
+    .status-text {
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: min(100%, 620px);
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      background: #3a1f10;
+    }
+
+    canvas#carromCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    canvas#carromCanvas:active {
+      cursor: grabbing;
+    }
+
+    .board-toast {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(20, 16, 13, 0.92);
+      color: var(--text-primary);
+      border: 1px solid var(--border-gold);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 10;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .board-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Striker Slider Control */
+    .slider-panel {
+      width: min(100%, 620px);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    input[type="range"].striker-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b2d22, #584231, #3b2d22);
+      border: 1px solid rgba(240, 184, 73, 0.28);
+      outline: none;
+      touch-action: none;
+    }
+
+    input[type="range"].striker-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe6a3, #d99726);
+      border: 2px solid #2b1a0b;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"].striker-slider::-moz-range-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe6a3, #d99726);
+      border: 2px solid #2b1a0b;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"].striker-slider:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hint-line {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Info Box & Action Log */
+    .match-box h4, .log-box h4 {
+      margin: 0 0 10px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--accent-gold);
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.82rem;
+    }
+
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-secondary);
+    }
+
+    .kv strong {
+      color: var(--text-primary);
+    }
+
+    .event-log {
+      max-height: 155px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding-right: 4px;
+    }
+
+    .event-item {
+      padding: 6px 8px;
+      background: var(--bg-card);
+      border-radius: 8px;
+      border-left: 3px solid var(--border-gold);
+    }
+
+    .event-item.foul { border-left-color: var(--accent-red); }
+    .event-item.queen { border-left-color: #e84566; }
+    .event-item.win { border-left-color: var(--accent-emerald); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 5, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(100%, 560px);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      animation: popIn 0.18s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .close-x {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .input {
+      width: 100%;
+      background: var(--bg-deep);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mode-option {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-primary);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .mode-option:hover, .mode-option.selected {
+      border-color: var(--accent-gold);
+      background: var(--bg-elevated);
+    }
+
+    .mode-option strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 3px;
+    }
+
+    .mode-option span {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.3;
+      display: block;
+    }
+
+    .avatar-grid {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-opt {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 2px solid transparent;
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-opt.selected {
+      border-color: var(--accent-gold);
+      background: var(--bg-elevated);
+    }
+
+    .info-callout {
+      background: rgba(77, 163, 255, 0.1);
+      border: 1px solid rgba(77, 163, 255, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #cfe6ff;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .info-callout.gold {
+      background: rgba(240, 184, 73, 0.1);
+      border-color: rgba(240, 184, 73, 0.35);
+      color: #f9e3b4;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-gold);
+      color: #1c1308;
+      border-color: transparent;
+    }
+
+    .rule-section {
+      display: none;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .rule-section.active {
+      display: block;
+    }
+
+    .rule-section ul {
+      padding-left: 18px;
+      margin: 8px 0;
+    }
+
+    .rule-section li {
+      margin-bottom: 6px;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .room-code-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--accent-gold);
+      background: var(--bg-deep);
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px dashed var(--border-gold);
+      text-align: center;
+      margin: 8px 0;
+    }
+
+    /* Responsive Mobile & Tablet Layout */
+    @media (max-width: 1020px) {
+      .arena {
+        grid-template-columns: 1fr;
+        max-width: 660px;
+        gap: 12px;
+      }
+
+      .side-col.left-col {
+        order: 2;
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .board-stage {
+        order: 1;
+      }
+
+      .side-col.right-col {
+        order: 3;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 8px 12px;
+      }
+
+      .brand span.title-text {
+        font-size: 0.96rem;
+      }
+
+      .btn {
+        padding: 7px 10px;
+        font-size: 0.78rem;
+      }
+
+      .arena {
+        padding: 10px 10px 20px;
+      }
+
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">◎</div>
+      <div>
+        <span class="title-text">Carrom Royale</span>
+        <small id="modeSubtitle">Offline • vs Smart AI</small>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="profile-pill" id="btnOpenProfile" title="Profile &amp; Email Auth">
+        <div class="avatar-circle" id="topAvatar">🎯</div>
+        <span id="topName" style="font-size:0.82rem;font-weight:700;max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Player</span>
+        <span class="coin-tag">🪙 <span id="topCoins">500</span></span>
+      </div>
+      <button class="btn btn-primary" id="btnOpenModes">🎮 Modes</button>
+      <button class="btn" id="btnOpenOnline">🌐 Online Room</button>
+      <button class="btn" id="btnOpenRules">📖 How to Play</button>
+      <button class="btn" id="btnToggleSound" title="Toggle Sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- Main Game Arena -->
+  <main class="arena">
+    <!-- Left Column: Player 1 & Match Status -->
+    <aside class="side-col left-col">
+      <section class="card player-card active-turn" id="cardP1">
+        <div class="player-header">
+          <div class="player-avatar-lg" id="p1Avatar">🎯</div>
+          <div class="player-meta">
+            <div class="player-name">
+              <span class="turn-dot"></span>
+              <span id="p1Name">You</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+              <span class="badge badge-white" id="p1ColorBadge">White</span>
+              <span class="badge badge-verified" id="p1RoleBadge">Guest</span>
+              <span class="badge badge-warn" id="p1DueBadge" style="display:none;">Due: 0</span>
+            </div>
+          </div>
+          <div class="score-big" id="p1Score">0</div>
+        </div>
+        <div class="pieces-tray" id="p1Tray"></div>
+        <div class="stat-row">
+          <span>Remaining: <strong id="p1Remaining">9</strong></span>
+          <span id="p1RankTag">Rookie</span>
+        </div>
+      </section>
+
+      <section class="card match-box">
+        <h4>Match Overview</h4>
+        <div class="kv-list">
+          <div class="kv"><span>Board</span><strong id="hudBoardNum">Board 1</strong></div>
+          <div class="kv"><span>Target Score</span><strong id="hudTargetScore">15 pts</strong></div>
+          <div class="kv"><span>Queen Status</span><strong id="hudQueenStatus">On Board (3 pts)</strong></div>
+          <div class="kv"><span>Room / Link</span><strong id="hudConnection">Offline</strong></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn" id="btnRestartBoard" style="flex:1;justify-content:center;">🔄 Re-Rack</button>
+          <button class="btn" id="btnPracticeClear" style="flex:1;justify-content:center;display:none;">✨ Practice Spot</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Column: Canvas Board + Striker Slider -->
+    <section class="board-stage">
+      <div class="status-banner">
+        <div class="status-text">
+          <span id="turnIndicatorEmoji">⚪</span>
+          <span id="statusBannerText">Player 1's Turn — Break the rack!</span>
+        </div>
+        <span class="badge badge-queen" id="queenBannerBadge" style="display:none;">👑 Cover Queen!</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="carromCanvas" width="800" height="800"></canvas>
+        <div class="board-toast" id="boardToast"></div>
+      </div>
+
+      <div class="slider-panel">
+        <div class="slider-row">
+          <span class="slider-label">Striker Position</span>
+          <input type="range" min="154" max="646" value="400" step="1" class="striker-slider" id="strikerSlider" />
+          <span class="slider-label" id="powerReadout" style="min-width:58px;text-align:right;color:var(--accent-gold);">Ready</span>
+        </div>
+        <div class="hint-line" id="controlsHint">
+          Slide bar or tap baseline to position striker • Drag back from striker to aim &amp; shoot • Drag back to center to cancel
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Player 2 & Live Play Log -->
+    <aside class="side-col right-col">
+      <section class="card player-card" id="cardP2">
+        <div class="player-header">
+          <div class="player-avatar-lg" id="p2Avatar">🤖</div>
+          <div class="player-meta">
+            <div class="player-name">
+              <span class="turn-dot"></span>
+              <span id="p2Name">CarromBot</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+              <span class="badge badge-black" id="p2ColorBadge">Black</span>
+              <span class="badge badge-ai" id="p2RoleBadge">AI • Medium</span>
+              <span class="badge badge-warn" id="p2DueBadge" style="display:none;">Due: 0</span>
+            </div>
+          </div>
+          <div class="score-big" id="p2Score">0</div>
+        </div>
+        <div class="pieces-tray" id="p2Tray"></div>
+        <div class="stat-row">
+          <span>Remaining: <strong id="p2Remaining">9</strong></span>
+          <span id="p2StatusTag">Ready</span>
+        </div>
+      </section>
+
+      <section class="card log-box">
+        <h4>Shot &amp; Rule Feed</h4>
+        <div class="event-log" id="eventLog"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- MODAL: Game Modes -->
+  <div class="modal-backdrop" id="modalModes">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🎮 Choose Game Mode</h2>
+        <button class="close-x" data-close="modalModes">✕</button>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-option selected" data-mode="AI">
+          <strong>🤖 Offline vs Smart AI</strong>
+          <span>Full official rules against intelligent trajectory-calculating AI.</span>
+        </button>
+        <button class="mode-option" data-mode="PRACTICE">
+          <strong>🎯 Offline Free Practice</strong>
+          <span>Solo board to practice breaks, cut shots &amp; angles freely.</span>
+        </button>
+        <button class="mode-option" data-mode="LOCAL_2P">
+          <strong>👥 Pass &amp; Play (2P)</strong>
+          <span>Two players alternating on the same desktop or mobile screen.</span>
+        </button>
+        <button class="mode-option" data-mode="ONLINE">
+          <strong>🌐 Online Private Room</strong>
+          <span>Serverless P2P multiplayer with email-verified room invites.</span>
+        </button>
+      </div>
+
+      <div id="aiConfigBox" class="form-group">
+        <label for="selectAiDiff">AI Difficulty</label>
+        <select id="selectAiDiff" class="input">
+          <option value="EASY">Easy (Casual &amp; Learning)</option>
+          <option value="MEDIUM" selected>Medium (Club Competitor)</option>
+          <option value="PRO">Pro (Sharp Tournament Aim)</option>
+        </select>
+      </div>
+
+      <div id="matchTargetBox" class="form-group">
+        <label for="selectMatchTarget">Match Format</label>
+        <select id="selectMatchTarget" class="input">
+          <option value="1">Quick Match (Single Board)</option>
+          <option value="15" selected>Standard Match (First to 15 Points)</option>
+          <option value="25">Official ICF Match (First to 25 Points)</option>
+        </select>
+      </div>
+
+      <div class="inline-row" style="justify-content:flex-end;margin-top:14px;">
+        <button class="btn" data-close="modalModes">Cancel</button>
+        <button class="btn btn-primary" id="btnApplyMode">Start Match</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Profile & Serverless Email Authentication -->
+  <div class="modal-backdrop" id="modalProfile">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>👤 Player Profile &amp; Email Auth</h2>
+        <button class="close-x" data-close="modalProfile">✕</button>
+      </div>
+
+      <div class="card" style="background:var(--bg-card);margin-bottom:14px;">
+        <div class="inline-row" style="justify-content:space-between;">
+          <div>
+            <div style="font-size:0.76rem;color:var(--text-muted);">RANK &amp; PROGRESSION</div>
+            <div style="font-size:1.1rem;font-weight:800;color:var(--accent-gold);" id="profRankText">Rookie (0 XP)</div>
+            <div style="font-size:0.8rem;color:var(--text-secondary);" id="profRecordText">Wins: 0 • Boards: 0 • Streak: 0</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="coin-tag" style="font-size:0.95rem;padding:5px 12px;">🪙 <span id="profCoins">500</span></div>
+            <button class="btn" id="btnDailyBonus" style="margin-top:6px;font-size:0.72rem;padding:4px 8px;">🎁 +100 Study Break Coins</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Choose Avatar</label>
+        <div class="avatar-grid" id="avatarGrid">
+          <button class="avatar-opt selected" data-av="🎯">🎯</button>
+          <button class="avatar-opt" data-av="🏆">🏆</button>
+          <button class="avatar-opt" data-av="🦊">🦊</button>
+          <button class="avatar-opt" data-av="🦁">🦁</button>
+          <button class="avatar-opt" data-av="🦉">🦉</button>
+          <button class="avatar-opt" data-av="🚀">🚀</button>
+          <button class="avatar-opt" data-av="⚡">⚡</button>
+          <button class="avatar-opt" data-av="🎓">🎓</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="inputPlayerName">Display Name</label>
+        <input type="text" id="inputPlayerName" class="input" maxlength="20" placeholder="Enter your name" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputPlayerEmail">Email Address (for Private Multiplayer Rooms)</label>
+        <div class="inline-row">
+          <input type="email" id="inputPlayerEmail" class="input" style="flex:1;" placeholder="student@university.edu" />
+          <button class="btn btn-primary" id="btnSendOtp">Send Code</button>
+        </div>
+        <div id="emailVerifiedRow" style="margin-top:6px;font-size:0.78rem;color:var(--accent-emerald);display:none;">
+          ✓ Email verified serverlessly via SHA-256 session token
+        </div>
+      </div>
+
+      <div id="otpVerifyBox" style="display:none;" class="info-callout gold">
+        <div style="margin-bottom:6px;">
+          <strong>Serverless Verification Code:</strong>
+          No backend mail server needed — your local cryptographic OTP is
+          <strong id="otpPreviewCode" style="font-size:1rem;letter-spacing:2px;color:#fff;">000000</strong>
+        </div>
+        <div class="inline-row">
+          <input type="text" id="inputOtpCode" class="input" style="flex:1;" maxlength="6" placeholder="Enter 6-digit code" />
+          <button class="btn btn-emerald" id="btnVerifyOtp">Verify Email</button>
+        </div>
+      </div>
+
+      <div class="inline-row" style="justify-content:flex-end;margin-top:12px;">
+        <button class="btn" data-close="modalProfile">Close</button>
+        <button class="btn btn-primary" id="btnSaveProfile">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Online Private Multiplayer Room -->
+  <div class="modal-backdrop" id="modalOnline">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🌐 Private Multiplayer Room</h2>
+        <button class="close-x" data-close="modalOnline">✕</button>
+      </div>
+
+      <div class="info-callout">
+        <strong>100% Serverless P2P Multiplayer:</strong> Uses WebRTC (PeerJS when online) + local browser BroadcastChannel (for instant multi-tab testing). Private rooms lock via SHA-256 email tokens. If no opponent joins or someone disconnects, <strong>Smart AI automatically steps in</strong> so you never get stuck!
+      </div>
+
+      <div id="onlineAuthWarning" class="info-callout gold" style="display:none;">
+        Verify your email in <strong>Profile</strong> first to host or join email-authenticated private rooms!
+        <button class="btn btn-primary" id="btnGoVerifyEmail" style="margin-top:8px;">Verify Email Now</button>
+      </div>
+
+      <div id="onlineControlsBox">
+        <div class="tabs">
+          <button class="tab-btn active" data-otab="host">Create Private Room</button>
+          <button class="tab-btn" data-otab="join">Join Private Room</button>
+        </div>
+
+        <!-- Host Tab -->
+        <div id="onlineTabHost">
+          <div class="form-group">
+            <label for="inputInviteEmail">Restrict to Invited Guest Email (Optional — leave blank for anyone with Room Code)</label>
+            <input type="email" id="inputInviteEmail" class="input" placeholder="friend@example.com" />
+          </div>
+
+          <div class="inline-row">
+            <button class="btn btn-primary" id="btnCreateRoom" style="flex:1;justify-content:center;">🔐 Create Private Room</button>
+          </div>
+
+          <div id="hostRoomActiveBox" style="display:none;margin-top:14px;">
+            <div style="font-size:0.78rem;color:var(--text-secondary);text-align:center;">SHARE ROOM CODE</div>
+            <div class="room-code-display" id="displayRoomCode">------</div>
+            <div class="inline-row" style="justify-content:center;margin-bottom:10px;">
+              <button class="btn" id="btnCopyInvite">📋 Copy Invite Link</button>
+              <a class="btn" id="btnMailtoInvite" href="#" style="text-decoration:none;">✉️ Email Invite</a>
+            </div>
+            <div id="hostWaitStatus" style="font-size:0.82rem;text-align:center;color:var(--accent-gold);margin-bottom:10px;">
+              Waiting for opponent to join...
+            </div>
+            <div class="inline-row" style="justify-content:center;">
+              <button class="btn btn-emerald" id="btnPlayWithAiWait">🤖 Start Now (AI Fallback until Guest Joins)</button>
+              <button class="btn btn-danger" id="btnLeaveRoom">Leave Room</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Join Tab -->
+        <div id="onlineTabJoin" style="display:none;">
+          <div class="form-group">
+            <label for="inputJoinCode">Room Code</label>
+            <input type="text" id="inputJoinCode" class="input" maxlength="8" placeholder="e.g. CRM482" style="text-transform:uppercase;letter-spacing:2px;font-weight:700;" />
+          </div>
+          <div class="form-group">
+            <label for="inputJoinToken">Invite Access Token (auto-filled from invite link, if email-locked)</label>
+            <input type="text" id="inputJoinToken" class="input" placeholder="Optional unless room is email-restricted" />
+          </div>
+          <button class="btn btn-primary" id="btnJoinRoom" style="width:100%;justify-content:center;">🚀 Connect to Room</button>
+          <div id="joinStatusMsg" style="margin-top:10px;font-size:0.82rem;text-align:center;color:var(--text-secondary);"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: How to Play & Official Rules -->
+  <div class="modal-backdrop" id="modalRules">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📖 How to Play Carrom (Official Rules)</h2>
+        <button class="close-x" data-close="modalRules">✕</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-rtab="rControls">Controls</button>
+        <button class="tab-btn" data-rtab="rRules">Official Rules</button>
+        <button class="tab-btn" data-rtab="rQueen">Queen &amp; Fouls</button>
+        <button class="tab-btn" data-rtab="rScore">Scoring &amp; Ranks</button>
+      </div>
+
+      <div class="rule-section active" id="rControls">
+        <ul>
+          <li><strong>Position Striker:</strong> Use the <em>Striker Position</em> slider below the board—or tap directly along your baseline—to slide the striker left or right. Avoid overlapping other pieces (shown with a red ring).</li>
+          <li><strong>Aim &amp; Shoot (Mouse &amp; Touch):</strong> Press on or near the striker and <strong>drag backwards</strong> like a slingshot. A live dotted path &amp; ghost contact preview show where the striker will hit!</li>
+          <li><strong>Power &amp; Cancel:</strong> Pull further back for stronger shots (up to 100%). To cancel a shot safely, drag your finger/cursor back onto the striker center before releasing.</li>
+        </ul>
+      </div>
+
+      <div class="rule-section" id="rRules">
+        <ul>
+          <li><strong>Breaking &amp; Colors:</strong> The breaking player always uses <strong>White</strong> pieces (9 pieces), and the opponent uses <strong>Black</strong> (9 pieces). On subsequent boards, the break alternates!</li>
+          <li><strong>Continuing Turn:</strong> Pocketing one or more of your own pieces cleanly lets you continue your turn. Pocketing only an opponent's piece ends your turn (and counts for them!).</li>
+          <li><strong>Free Practice Mode:</strong> In solo practice mode, you stay at the bottom baseline with unlimited turns and can re-rack anytime.</li>
+        </ul>
+      </div>
+
+      <div class="rule-section" id="rQueen">
+        <ul>
+          <li><strong>Pocketing the Red Queen (3 pts):</strong> You may pocket the Queen at any time. To claim it, you must <strong>cover</strong> the Queen by pocketing one of your own pieces in the <em>same stroke</em> or on your <em>very next stroke</em>.</li>
+          <li><strong>Failed Cover:</strong> If you fail to pocket your own piece on the covering stroke (or commit a foul), the Queen returns to the center of the board.</li>
+          <li><strong>Last Piece Rule:</strong> You cannot clear your final piece while the Queen is still on the board! Pocket &amp; cover the Queen before or together with your last piece, or you forfeit the board.</li>
+          <li><strong>Striker Foul &amp; Due Penalty:</strong> Pocketing the striker ends your turn, returns any own piece/Queen pocketed in that shot, and incurs a <strong>1-piece penalty</strong> returned to the center (tracked as <em>Due</em> until paid).</li>
+        </ul>
+      </div>
+
+      <div class="rule-section" id="rScore">
+        <ul>
+          <li><strong>Board Scoring:</strong> The board winner scores <strong>1 point</strong> for each opponent piece remaining on the board, plus <strong>3 bonus points</strong> if the winner covered the Queen.</li>
+          <li><strong>Match Winner:</strong> Play a Quick 1-Board match, Standard 15-Point match, or Official ICF 25-Point match.</li>
+          <li><strong>Coins &amp; Ranks:</strong> Earn Coins and XP for every board and match victory to climb from <em>Rookie</em> to <em>Carrom Grandmaster</em>!</li>
+        </ul>
+      </div>
+
+      <div class="inline-row" style="justify-content:flex-end;margin-top:12px;">
+        <button class="btn btn-primary" data-close="modalRules">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Board / Match Result -->
+  <div class="modal-backdrop" id="modalResult">
+    <div class="modal" style="text-align:center;">
+      <div style="font-size:2.8rem;margin-bottom:6px;" id="resEmoji">🏆</div>
+      <h2 id="resTitle" style="margin:0 0 6px;">Board Complete!</h2>
+      <p id="resSubtitle" style="margin:0 0 14px;color:var(--text-secondary);font-size:0.9rem;"></p>
+
+      <div class="card" style="background:var(--bg-card);text-align:left;margin-bottom:14px;">
+        <div class="kv-list" id="resBreakdown"></div>
+      </div>
+
+      <div class="inline-row" style="justify-content:center;">
+        <button class="btn btn-primary" id="btnNextBoard">Next Board →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional PeerJS for cross-network WebRTC P2P multiplayer (gracefully ignored if offline) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async></script>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ============================================================
+       CONSTANTS & BOARD GEOMETRY (Logical 800x800 Space)
+    ============================================================ */
+    const BOARD_SIZE = 800;
+    const BOARD_PAD = 46;
+    const MIN_WALL = BOARD_PAD;
+    const MAX_WALL = BOARD_SIZE - BOARD_PAD; // 754
+    const PLAY_SPAN = MAX_WALL - MIN_WALL;   // 708
+
+    const PIECE_R = 16.5;
+    const STRIKER_R = 21.5;
+    const POCKET_R = 25;
+    const POCKET_CAPTURE_R = 23.5;
+
+    const POCKETS = [
+      { x: MIN_WALL + 26, y: MIN_WALL + 26 },
+      { x: MAX_WALL - 26, y: MIN_WALL + 26 },
+      { x: MIN_WALL + 26, y: MAX_WALL - 26 },
+      { x: MAX_WALL - 26, y: MAX_WALL - 26 }
+    ];
+
+    const BOTTOM_BASELINE_Y = 640;
+    const TOP_BASELINE_Y = 160;
+    const BASELINE_MIN_X = 154;
+    const BASELINE_MAX_X = 646;
+
+    // Physics parameters
+    const MASS_PIECE = 1.0;
+    const MASS_STRIKER = 2.75;
+    const RESTITUTION = 0.88;
+    const CUSHION_RESTITUTION = 0.81;
+    const FRIC_COULOMB = 165;
+    const FRIC_VISCOUS = 0.48;
+    const STOP_SPEED = 5.0;
+    const SUBSTEPS = 8;
+
+    const MIN_PULL = 18;
+    const MAX_PULL = 148;
+    const MIN_SPEED = 190;
+    const MAX_SPEED = 1720;
+
+    const RANKS = [
+      { xp: 0, name: 'Rookie' },
+      { xp: 100, name: 'Club Striker' },
+      { xp: 280, name: 'Sharpshooter' },
+      { xp: 550, name: 'Board Tactician' },
+      { xp: 1000, name: 'Carrom Grandmaster' }
+    ];
+
+    /* ============================================================
+       WEB AUDIO SYNTHESIZER (Zero External Assets)
+    ============================================================ */
+    const Sound = (() => {
+      let ctx = null;
+      let muted = false;
+      let lastClackTime = 0;
+
+      function ensureCtx() {
+        if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      function setMuted(m) {
+        muted = m;
+      }
+
+      function isMuted() {
+        return muted;
+      }
+
+      function clack(intensity = 0.6, pitchBoost = 1) {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (now - lastClackTime < 0.018) return;
+        lastClackTime = now;
+
+        const vol = Math.min(0.45, Math.max(0.03, intensity * 0.35));
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(680 * pitchBoost + Math.random() * 140, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      function cushion(intensity = 0.5) {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const vol = Math.min(0.32, Math.max(0.02, intensity * 0.25));
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.065);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      function pocket() {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      function chime(type = 'queen') {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const notes = type === 'foul' ? [220, 165] : type === 'win' ? [523, 659, 784, 1046] : [587, 880];
+        notes.forEach((freq, idx) => {
+          const now = ctx.currentTime + idx * 0.085;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type === 'foul' ? 'sawtooth' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        });
+      }
+
+      return { ensureCtx, setMuted, isMuted, clack, cushion, pocket, chime };
+    })();
+
+    /* ============================================================
+       SERVERLESS CRYPTO & PROFILE STORAGE
+    ============================================================ */
+    const STORAGE_KEY = 'carrom_royale_profile_v1';
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(str);
+        const hash = await window.crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Fallback non-crypto deterministic hash for restricted insecure contexts
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+    }
+
+    function generateOtp6() {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return String(100000 + (arr[0] % 900000));
+      }
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            name: parsed.name || 'Player 1',
+            avatar: parsed.avatar || '🎯',
+            email: parsed.email || '',
+            emailVerified: !!parsed.emailVerified,
+            emailHash: parsed.emailHash || '',
+            coins: typeof parsed.coins === 'number' ? parsed.coins : 500,
+            xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
+            wins: parsed.wins || 0,
+            boardsWon: parsed.boardsWon || 0,
+            streak: parsed.streak || 0,
+            lastBonusDay: parsed.lastBonusDay || ''
+          };
+        }
+      } catch (_) {}
+      return {
+        name: 'Player 1',
+        avatar: '🎯',
+        email: '',
+        emailVerified: false,
+        emailHash: '',
+        coins: 500,
+        xp: 0,
+        wins: 0,
+        boardsWon: 0,
+        streak: 0,
+        lastBonusDay: ''
+      };
+    }
+
+    function saveProfile(prof) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(prof));
+      } catch (_) {}
+    }
+
+    function getRankName(xp) {
+      let rank = RANKS[0].name;
+      for (const r of RANKS) {
+        if (xp >= r.xp) rank = r.name;
+      }
+      return rank;
+    }
+
+    /* ============================================================
+       GAME STATE & RACK GENERATOR
+    ============================================================ */
+    const state = {
+      mode: 'AI', // 'AI' | 'PRACTICE' | 'LOCAL_2P' | 'ONLINE'
+      aiDifficulty: 'MEDIUM',
+      matchTarget: 15,
+      boardNumber: 1,
+      phase: 'AIMING', // 'AIMING' | 'SHOOTING' | 'AI_THINKING' | 'GAME_OVER'
+      currentTurn: 0,  // 0 = bottom player, 1 = top player
+      isBreakShot: true,
+
+      players: [
+        { name: 'Player 1', avatar: '🎯', color: 'WHITE', score: 0, due: 0, isAI: false, verified: false, rank: 'Rookie' },
+        { name: 'CarromBot', avatar: '🤖', color: 'BLACK', score: 0, due: 0, isAI: true, verified: false, rank: 'AI • Medium' }
+      ],
+
+      pieces: [],       // { id, type: 'WHITE'|'BLACK'|'QUEEN', x, y, vx, vy, r, mass, pocketed }
+      fallingPieces: [], // { type, x, y, targetX, targetY, r, progress }
+      striker: {
+        x: 400,
+        y: BOTTOM_BASELINE_Y,
+        vx: 0,
+        vy: 0,
+        r: STRIKER_R,
+        mass: MASS_STRIKER,
+        pocketed: false,
+        validPlacement: true
+      },
+
+      queenState: 'ON_BOARD', // 'ON_BOARD' | 'PENDING_COVER' | 'COVERED'
+      queenOwner: null,       // 0 | 1 | null
+      queenPendingPlayer: null,
+
+      // Per-shot tracking
+      shotStats: {
+        whitePocketed: 0,
+        blackPocketed: 0,
+        queenPocketed: false,
+        strikerPocketed: false,
+        anyTouched: false
+      },
+
+      // Live Aim State (used for local pointer & remote aim preview)
+      aim: {
+        active: false,
+        pullX: 0,
+        pullY: 0,
+        valid: false
+      },
+      remoteAim: {
+        active: false,
+        strikerX: 400,
+        pullX: 0,
+        pullY: 0
+      },
+
+      // Online info
+      net: {
+        role: 'NONE', // 'NONE' | 'HOST' | 'GUEST'
+        roomCode: '',
+        connected: false
+      }
+    };
+
+    let userProfile = loadProfile();
+    let pendingOtp = '';
+    let pendingOtpEmail = '';
+
+    function createRackPieces() {
+      const pieces = [];
+      let idCounter = 1;
+      const cx = 400;
+      const cy = 400;
+      const d = PIECE_R * 2 + 0.7;
+
+      // Center Queen
+      pieces.push({
+        id: idCounter++, type: 'QUEEN',
+        x: cx, y: cy, vx: 0, vy: 0, r: PIECE_R, mass: MASS_PIECE, pocketed: false
+      });
+
+      // Inner Ring (6 alternating pieces forming Y-spokes at 90°, 210°, 330°)
+      const innerAngles = [90, 30, 330, 270, 210, 150];
+      innerAngles.forEach((deg, idx) => {
+        const rad = (deg * Math.PI) / 180;
+        const type = idx % 2 === 0 ? 'WHITE' : 'BLACK';
+        pieces.push({
+          id: idCounter++, type,
+          x: cx + Math.cos(rad) * d,
+          y: cy + Math.sin(rad) * d,
+          vx: 0, vy: 0, r: PIECE_R, mass: MASS_PIECE, pocketed: false
+        });
+      });
+
+      // Outer Ring (12 pieces: W-W-B-B pattern x3 aligned with inner Y)
+      const outerPattern = ['WHITE', 'WHITE', 'BLACK', 'BLACK', 'WHITE', 'WHITE', 'BLACK', 'BLACK', 'WHITE', 'WHITE', 'BLACK', 'BLACK'];
+      // Angles starting at 90° going clockwise by 30°; vertices at r=2d, edge-midpoints at r=sqrt(3)*d
+      for (let i = 0; i < 12; i++) {
+        const deg = 90 - i * 30;
+        const rad = (deg * Math.PI) / 180;
+        const dist = (i % 2 === 0) ? (2 * d) : (Math.sqrt(3) * d);
+        pieces.push({
+          id: idCounter++, type: outerPattern[i],
+          x: cx + Math.cos(rad) * dist,
+          y: cy + Math.sin(rad) * dist,
+          vx: 0, vy: 0, r: PIECE_R, mass: MASS_PIECE, pocketed: false
+        });
+      }
+
+      return pieces;
+    }
+
+    /* ============================================================
+       SPOT VALIDATION & BASELINE HELPERS
+    ============================================================ */
+    function isSpotClear(x, y, radius, ignoreId = -1) {
+      if (x - radius < MIN_WALL + 1 || x + radius > MAX_WALL - 1) return false;
+      if (y - radius < MIN_WALL + 1 || y + radius > MAX_WALL - 1) return false;
+      for (const p of POCKETS) {
+        if (Math.hypot(x - p.x, y - p.y) < POCKET_CAPTURE_R + radius * 0.4) return false;
+      }
+      for (const piece of state.pieces) {
+        if (piece.pocketed || piece.id === ignoreId) continue;
+        if (Math.hypot(x - piece.x, y - piece.y) < radius + piece.r + 1.0) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function findNearestValidBaselineX(preferredX, y) {
+      const clamped = Math.max(BASELINE_MIN_X, Math.min(BASELINE_MAX_X, preferredX));
+      if (isSpotClear(clamped, y, STRIKER_R)) return clamped;
+
+      for (let offset = 4; offset <= (BASELINE_MAX_X - BASELINE_MIN_X); offset += 4) {
+        const right = clamped + offset;
+        if (right <= BASELINE_MAX_X && isSpotClear(right, y, STRIKER_R)) return right;
+        const left = clamped - offset;
+        if (left >= BASELINE_MIN_X && isSpotClear(left, y, STRIKER_R)) return left;
+      }
+      return clamped;
+    }
+
+    function findNearestCenterSpot(radius) {
+      const cx = 400, cy = 400;
+      if (isSpotClear(cx, cy, radius)) return { x: cx, y: cy };
+      for (let r = 4; r <= 240; r += 4) {
+        const steps = Math.max(12, Math.floor((2 * Math.PI * r) / 8));
+        for (let i = 0; i < steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const tx = cx + Math.cos(a) * r;
+          const ty = cy + Math.sin(a) * r;
+          if (isSpotClear(tx, ty, radius)) return { x: tx, y: ty };
+        }
+      }
+      return { x: cx, y: cy };
+    }
+
+    function placeStrikerForTurn(preferredX = 400) {
+      const y = (state.currentTurn === 0 || state.mode === 'PRACTICE') ? BOTTOM_BASELINE_Y : TOP_BASELINE_Y;
+      const validX = findNearestValidBaselineX(preferredX, y);
+      state.striker.x = validX;
+      state.striker.y = y;
+      state.striker.vx = 0;
+      state.striker.vy = 0;
+      state.striker.pocketed = false;
+      state.striker.validPlacement = isSpotClear(validX, y, STRIKER_R);
+      syncSliderToStriker();
+    }
+
+    function returnPieceToCenter(type) {
+      const candidate = state.pieces.find(p => p.pocketed && p.type === type);
+      if (!candidate) return false;
+      const spot = findNearestCenterSpot(PIECE_R);
+      candidate.pocketed = false;
+      candidate.x = spot.x;
+      candidate.y = spot.y;
+      candidate.vx = 0;
+      candidate.vy = 0;
+      return true;
+    }
+
+    /* ============================================================
+       2D PHYSICS ENGINE (Fixed Substeps + Friction + Pockets)
+    ============================================================ */
+    function distanceForSpeed(v0) {
+      // S(v0) under dv/dt = -(c0 + c1 * v)
+      return (v0 / FRIC_VISCOUS) - (FRIC_COULOMB / (FRIC_VISCOUS * FRIC_VISCOUS)) * Math.log(1 + (FRIC_VISCOUS * v0) / FRIC_COULOMB);
+    }
+
+    function speedForDistance(targetDist) {
+      if (targetDist <= 1) return 0;
+      let lo = 0, hi = MAX_SPEED * 1.4;
+      for (let i = 0; i < 18; i++) {
+        const mid = (lo + hi) * 0.5;
+        if (distanceForSpeed(mid) < targetDist) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) * 0.5;
+    }
+
+    function stepPhysics(dt) {
+      const subDt = dt / SUBSTEPS;
+      const movers = [];
+      for (const p of state.pieces) {
+        if (!p.pocketed) movers.push(p);
+      }
+      if (!state.striker.pocketed) {
+        movers.push(state.striker);
+      }
+
+      for (let s = 0; s < SUBSTEPS; s++) {
+        // 1. Move & apply friction
+        for (const body of movers) {
+          if (body.pocketed) continue;
+          body.x += body.vx * subDt;
+          body.y += body.vy * subDt;
+
+          const spd = Math.hypot(body.vx, body.vy);
+          if (spd > 0) {
+            const decel = (FRIC_COULOMB + FRIC_VISCOUS * spd) * subDt;
+            if (spd <= decel || spd < STOP_SPEED) {
+              body.vx = 0;
+              body.vy = 0;
+            } else {
+              const scale = (spd - decel) / spd;
+              body.vx *= scale;
+              body.vy *= scale;
+            }
+          }
+
+          // 2. Pocket Capture Check
+          let captured = false;
+          for (const pk of POCKETS) {
+            const d = Math.hypot(body.x - pk.x, body.y - pk.y);
+            if (d < POCKET_CAPTURE_R) {
+              captured = true;
+              body.pocketed = true;
+              body.vx = 0;
+              body.vy = 0;
+              Sound.pocket();
+
+              if (body === state.striker) {
+                state.shotStats.strikerPocketed = true;
+                state.fallingPieces.push({
+                  type: 'STRIKER', x: body.x, y: body.y, targetX: pk.x, targetY: pk.y, r: STRIKER_R, progress: 0
+                });
+              } else {
+                if (body.type === 'WHITE') state.shotStats.whitePocketed++;
+                else if (body.type === 'BLACK') state.shotStats.blackPocketed++;
+                else if (body.type === 'QUEEN') state.shotStats.queenPocketed = true;
+                state.fallingPieces.push({
+                  type: body.type, x: body.x, y: body.y, targetX: pk.x, targetY: pk.y, r: PIECE_R, progress: 0
+                });
+              }
+              break;
+            }
+          }
+          if (captured) continue;
+
+          // 3. Cushion Rebounds
+          if (body.x - body.r < MIN_WALL) {
+            body.x = MIN_WALL + body.r;
+            if (body.vx < 0) {
+              Sound.cushion(Math.abs(body.vx) / 900);
+              body.vx = Math.abs(body.vx) * CUSHION_RESTITUTION;
+            }
+          } else if (body.x + body.r > MAX_WALL) {
+            body.x = MAX_WALL - body.r;
+            if (body.vx > 0) {
+              Sound.cushion(Math.abs(body.vx) / 900);
+              body.vx = -Math.abs(body.vx) * CUSHION_RESTITUTION;
+            }
+          }
+
+          if (body.y - body.r < MIN_WALL) {
+            body.y = MIN_WALL + body.r;
+            if (body.vy < 0) {
+              Sound.cushion(Math.abs(body.vy) / 900);
+              body.vy = Math.abs(body.vy) * CUSHION_RESTITUTION;
+            }
+          } else if (body.y + body.r > MAX_WALL) {
+            body.y = MAX_WALL - body.r;
+            if (body.vy > 0) {
+              Sound.cushion(Math.abs(body.vy) / 900);
+              body.vy = -Math.abs(body.vy) * CUSHION_RESTITUTION;
+            }
+          }
+        }
+
+        // 4. Pairwise Circle-Circle Collisions
+        for (let i = 0; i < movers.length; i++) {
+          const a = movers[i];
+          if (a.pocketed) continue;
+          for (let j = i + 1; j < movers.length; j++) {
+            const b = movers[j];
+            if (b.pocketed) continue;
+
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minDist = a.r + b.r;
+            const distSq = dx * dx + dy * dy;
+            if (distSq >= minDist * minDist) continue;
+
+            const dist = Math.sqrt(distSq);
+            const nx = dist > 1e-6 ? dx / dist : 1;
+            const ny = dist > 1e-6 ? dy / dist : 0;
+
+            const invA = 1 / a.mass;
+            const invB = 1 / b.mass;
+            const invSum = invA + invB;
+
+            // Positional separation
+            const overlap = minDist - dist;
+            a.x -= nx * overlap * (invA / invSum);
+            a.y -= ny * overlap * (invA / invSum);
+            b.x += nx * overlap * (invB / invSum);
+            b.y += ny * overlap * (invB / invSum);
+
+            // Velocity impulse
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const vn = rvx * nx + rvy * ny;
+            if (vn < 0) {
+              const jImp = -(1 + RESTITUTION) * vn / invSum;
+              const ix = jImp * nx;
+              const iy = jImp * ny;
+              a.vx -= ix * invA;
+              a.vy -= iy * invA;
+              b.vx += ix * invB;
+              b.vy += iy * invB;
+
+              if (a === state.striker || b === state.striker) {
+                state.shotStats.anyTouched = true;
+              }
+              const impactSpeed = -vn;
+              if (impactSpeed > 28) {
+                Sound.clack(impactSpeed / 1100, (a === state.striker || b === state.striker) ? 1.12 : 0.95);
+              }
+            }
+          }
+        }
+      }
+
+      // Advance pocket falling animations
+      for (let i = state.fallingPieces.length - 1; i >= 0; i--) {
+        state.fallingPieces[i].progress += dt * 4.8;
+        if (state.fallingPieces[i].progress >= 1) {
+          state.fallingPieces.splice(i, 1);
+        }
+      }
+
+      // Check if everything has settled
+      const anythingMoving = movers.some(b => !b.pocketed && (Math.abs(b.vx) > 0 || Math.abs(b.vy) > 0));
+      return anythingMoving || state.fallingPieces.length > 0;
+    }
+
+    /* ============================================================
+       OFFICIAL CARROM RULES ENGINE
+    ============================================================ */
+    function countRemaining(color) {
+      return state.pieces.filter(p => !p.pocketed && p.type === color).length;
+    }
+
+    function countPocketed(color) {
+      return state.pieces.filter(p => p.pocketed && p.type === color).length;
+    }
+
+    function resolveShotTurn() {
+      const pIdx = state.currentTurn;
+      const oppIdx = 1 - pIdx;
+      const curPlayer = state.players[pIdx];
+      const oppPlayer = state.players[oppIdx];
+      const ownColor = curPlayer.color;
+      const oppColor = oppPlayer.color;
+
+      const stats = state.shotStats;
+      const ownPocketed = ownColor === 'WHITE' ? stats.whitePocketed : stats.blackPocketed;
+      const oppPocketed = oppColor === 'WHITE' ? stats.whitePocketed : stats.blackPocketed;
+
+      // Practice mode shortcut
+      if (state.mode === 'PRACTICE') {
+        if (stats.strikerPocketed) {
+          showToast('Striker pocketed! (Practice reset)', 'foul');
+        } else if (stats.queenPocketed) {
+          showToast('Queen pocketed!', 'queen');
+        } else if (stats.whitePocketed + stats.blackPocketed > 0) {
+          showToast(`Nice shot! Pocketed ${stats.whitePocketed + stats.blackPocketed} piece(s)`);
+        }
+        state.isBreakShot = false;
+        state.phase = 'AIMING';
+        placeStrikerForTurn(400);
+        updateHUD();
+        return;
+      }
+
+      let keepTurn = false;
+      let msg = '';
+      let msgType = 'info';
+
+      // 1. Check Striker Foul
+      if (stats.strikerPocketed) {
+        Sound.chime('foul');
+        // Return own pieces pocketed during this foul stroke
+        for (let i = 0; i < ownPocketed; i++) {
+          returnPieceToCenter(ownColor);
+        }
+        // Return Queen if pocketed this stroke or pending cover
+        if (stats.queenPocketed || (state.queenState === 'PENDING_COVER' && state.queenPendingPlayer === pIdx)) {
+          returnPieceToCenter('QUEEN');
+          state.queenState = 'ON_BOARD';
+          state.queenPendingPlayer = null;
+        }
+        // 1 penalty piece ("Due")
+        if (!returnPieceToCenter(ownColor)) {
+          curPlayer.due += 1;
+        }
+        msg = `${curPlayer.name} fouled (Striker pocketed)! Penalty piece returned & turn lost.`;
+        msgType = 'foul';
+        keepTurn = false;
+      } else {
+        // Clean stroke (no striker foul)
+
+        // 2. Check if player owed a Due piece & pocketed own piece(s)
+        let effectiveOwn = ownPocketed;
+        while (curPlayer.due > 0 && countPocketed(ownColor) > 0) {
+          if (returnPieceToCenter(ownColor)) {
+            curPlayer.due -= 1;
+            if (effectiveOwn > 0) effectiveOwn--;
+          } else break;
+        }
+
+        // 3. Evaluate Queen Cover if pending from previous stroke
+        if (state.queenState === 'PENDING_COVER' && state.queenPendingPlayer === pIdx) {
+          if (ownPocketed > 0) {
+            state.queenState = 'COVERED';
+            state.queenOwner = pIdx;
+            state.queenPendingPlayer = null;
+            Sound.chime('queen');
+            msg = `${curPlayer.name} covered the Queen! (+3 bonus if board won)`;
+            msgType = 'queen';
+            keepTurn = true;
+          } else {
+            returnPieceToCenter('QUEEN');
+            state.queenState = 'ON_BOARD';
+            state.queenPendingPlayer = null;
+            msg = `Queen not covered — returned to center. Turn passes.`;
+            msgType = 'foul';
+            keepTurn = false;
+          }
+        } else if (stats.queenPocketed) {
+          // Queen pocketed on this stroke
+          if (ownPocketed > 0) {
+            state.queenState = 'COVERED';
+            state.queenOwner = pIdx;
+            state.queenPendingPlayer = null;
+            Sound.chime('queen');
+            msg = `${curPlayer.name} pocketed & covered the Queen!`;
+            msgType = 'queen';
+            keepTurn = true;
+          } else {
+            state.queenState = 'PENDING_COVER';
+            state.queenPendingPlayer = pIdx;
+            Sound.chime('queen');
+            msg = `${curPlayer.name} pocketed the Queen! Pocket ${ownColor} next shot to cover.`;
+            msgType = 'queen';
+            keepTurn = true;
+          }
+        } else if (ownPocketed > 0) {
+          keepTurn = true;
+          msg = `${curPlayer.name} pocketed ${ownPocketed} ${ownColor.toLowerCase()} piece(s)!`;
+        } else if (oppPocketed > 0) {
+          keepTurn = false;
+          msg = `${curPlayer.name} pocketed opponent's piece. Turn passes.`;
+        } else if (state.isBreakShot && !stats.anyTouched) {
+          keepTurn = false;
+          msg = `Break missed the rack! Turn passes.`;
+        } else {
+          keepTurn = false;
+        }
+      }
+
+      state.isBreakShot = false;
+      if (msg) {
+        addLog(msg, msgType);
+        showToast(msg, msgType);
+      }
+
+      // 4. Check Board Completion
+      const remOwn = countRemaining(ownColor);
+      const remOpp = countRemaining(oppColor);
+
+      if (remOwn === 0 || remOpp === 0) {
+        let boardWinnerIdx = -1;
+        let reason = '';
+
+        if (remOwn === 0) {
+          if (state.queenState === 'ON_BOARD') {
+            // Official ICF rule: clearing last piece while Queen is still on board forfeits board
+            boardWinnerIdx = oppIdx;
+            reason = `${curPlayer.name} cleared their last piece while the Queen was still on board!`;
+          } else {
+            boardWinnerIdx = pIdx;
+            reason = `${curPlayer.name} cleared all ${ownColor.toLowerCase()} pieces!`;
+          }
+        } else {
+          // Opponent's pieces became 0
+          boardWinnerIdx = oppIdx;
+          reason = `${oppPlayer.name}'s final ${oppColor.toLowerCase()} piece was cleared!`;
+        }
+
+        finishBoard(boardWinnerIdx, reason);
+        return;
+      }
+
+      // 5. Switch or Continue Turn
+      if (!keepTurn) {
+        state.currentTurn = oppIdx;
+      }
+      startNextTurn();
+    }
+
+    function finishBoard(winnerIdx, reason) {
+      state.phase = 'GAME_OVER';
+      const winner = state.players[winnerIdx];
+      const loser = state.players[1 - winnerIdx];
+      const remLoserPieces = countRemaining(loser.color);
+      const queenBonus = (state.queenState === 'COVERED' && state.queenOwner === winnerIdx)
+        ? 3
+        : (state.queenState === 'ON_BOARD' ? 3 : 0);
+
+      const pointsEarned = Math.max(1, remLoserPieces + queenBonus);
+      winner.score += pointsEarned;
+
+      Sound.chime('win');
+      addLog(`Board ${state.boardNumber} won by ${winner.name} (+${pointsEarned} pts)`, 'win');
+
+      const matchWon = winner.score >= state.matchTarget || state.matchTarget === 1;
+
+      // Award Coins & XP if local human player won
+      let rewardText = '';
+      if (winnerIdx === 0 && state.mode !== 'LOCAL_2P') {
+        const coinGain = matchWon ? 120 : 45;
+        const xpGain = matchWon ? 65 : 25;
+        userProfile.coins += coinGain;
+        userProfile.xp += xpGain;
+        userProfile.boardsWon += 1;
+        if (matchWon) {
+          userProfile.wins += 1;
+          userProfile.streak += 1;
+        }
+        saveProfile(userProfile);
+        updateProfileUI();
+        rewardText = `+${coinGain} Coins • +${xpGain} XP`;
+      } else if (winnerIdx === 1 && matchWon && state.mode !== 'LOCAL_2P') {
+        userProfile.streak = 0;
+        saveProfile(userProfile);
+      }
+
+      updateHUD();
+      showResultModal(winnerIdx, reason, remLoserPieces, queenBonus, pointsEarned, matchWon, rewardText);
+      if (state.net.role === 'HOST') broadcastStateSync();
+    }
+
+    function startNextTurn() {
+      state.aim.active = false;
+      state.remoteAim.active = false;
+      placeStrikerForTurn(400);
+
+      const cur = state.players[state.currentTurn];
+      if (cur.isAI) {
+        state.phase = 'AI_THINKING';
+        updateHUD();
+        scheduleAIShot();
+      } else {
+        state.phase = 'AIMING';
+        updateHUD();
+      }
+
+      if (state.net.role === 'HOST') {
+        broadcastStateSync();
+      }
+    }
+
+    /* ============================================================
+       SMART AI OPPONENT (Geometric Cut + Obstruction + Break/Bank)
+    ============================================================ */
+    function segmentBlocked(ax, ay, bx, by, clearanceR, ignoreSet) {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-4) return false;
+
+      for (const p of state.pieces) {
+        if (p.pocketed || ignoreSet.has(p.id)) continue;
+        const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / lenSq));
+        const cx = ax + t * dx;
+        const cy = ay + t * dy;
+        const d = Math.hypot(p.x - cx, p.y - cy);
+        if (d < clearanceR + p.r - 1.5) return true;
+      }
+      return false;
+    }
+
+    function predictScratchRisk(sx, sy, vx, vy, gx, gy) {
+      // Approximate striker velocity right after impact
+      const dx = gx - sx;
+      const dy = gy - sy;
+      const d = Math.hypot(dx, dy) || 1;
+      // Normal from striker to target at contact
+      const speed = Math.hypot(vx, vy);
+      const ux = vx / speed;
+      const uy = vy / speed;
+
+      // Test ray along initial path and slight deflections toward pockets
+      for (const pk of POCKETS) {
+        const px = pk.x - gx;
+        const py = pk.y - gy;
+        const pd = Math.hypot(px, py);
+        if (pd < 240) {
+          const dot = (px * ux + py * uy) / (pd || 1);
+          if (dot > 0.93) return true;
+        }
+      }
+      return false;
+    }
+
+    function computeAIShot() {
+      const aiIdx = state.currentTurn;
+      const aiPlayer = state.players[aiIdx];
+      const aiColor = aiPlayer.color;
+      const sy = aiIdx === 0 ? BOTTOM_BASELINE_Y : TOP_BASELINE_Y;
+
+      // Sample valid striker positions along AI baseline
+      const candidateXs = [];
+      for (let x = BASELINE_MIN_X; x <= BASELINE_MAX_X; x += 24) {
+        if (isSpotClear(x, sy, STRIKER_R)) candidateXs.push(x);
+      }
+      if (candidateXs.length === 0) {
+        candidateXs.push(findNearestValidBaselineX(400, sy));
+      }
+
+      // Opening Break shot
+      if (state.isBreakShot) {
+        const bx = candidateXs[Math.floor(candidateXs.length / 2)];
+        const aimX = 400 + (Math.random() > 0.5 ? 11 : -11);
+        const aimY = 400;
+        const ang = Math.atan2(aimY - sy, aimX - bx);
+        return { strikerX: bx, angle: ang, speed: MAX_SPEED * 0.96 };
+      }
+
+      // Determine legal & strategic targets
+      const ownLeft = countRemaining(aiColor);
+      const needCoverQueen = (state.queenState === 'PENDING_COVER' && state.queenPendingPlayer === aiIdx);
+      const queenPiece = state.pieces.find(p => !p.pocketed && p.type === 'QUEEN');
+      const ownPieces = state.pieces.filter(p => !p.pocketed && p.type === aiColor);
+
+      let targets = [];
+      if (needCoverQueen) {
+        targets = ownPieces;
+      } else if (ownLeft === 1 && queenPiece) {
+        // Must take Queen before or with last piece!
+        targets = [queenPiece];
+      } else {
+        targets = [...ownPieces];
+        if (queenPiece && ownLeft >= 2) targets.push(queenPiece);
+      }
+
+      let bestShot = null;
+      let bestScore = -Infinity;
+
+      for (const target of targets) {
+        for (const pk of POCKETS) {
+          const toPkX = pk.x - target.x;
+          const toPkY = pk.y - target.y;
+          const dTP = Math.hypot(toPkX, toPkY);
+          if (dTP < 1) continue;
+          const uTPx = toPkX / dTP;
+          const uTPy = toPkY / dTP;
+
+          // Ghost impact point
+          const gx = target.x - uTPx * (STRIKER_R + PIECE_R);
+          const gy = target.y - uTPy * (STRIKER_R + PIECE_R);
+
+          if (gx < MIN_WALL + STRIKER_R || gx > MAX_WALL - STRIKER_R ||
+              gy < MIN_WALL + STRIKER_R || gy > MAX_WALL - STRIKER_R) {
+            continue;
+          }
+
+          const ignore = new Set([target.id]);
+          if (segmentBlocked(target.x, target.y, pk.x, pk.y, PIECE_R * 0.9, ignore)) {
+            continue;
+          }
+
+          for (const sx of candidateXs) {
+            const toGX = gx - sx;
+            const toGY = gy - sy;
+            const dSG = Math.hypot(toGX, toGY);
+            if (dSG < 25) continue;
+            const uSGx = toGX / dSG;
+            const uSGy = toGY / dSG;
+
+            const cosCut = uSGx * uTPx + uSGy * uTPy;
+            if (cosCut < 0.36) continue; // Cut too steep (> ~69 deg)
+
+            if (segmentBlocked(sx, sy, gx, gy, STRIKER_R * 0.88, ignore)) {
+              continue;
+            }
+
+            // Compute realistic required speed
+            const vTargetNeeded = speedForDistance(dTP * 1.16);
+            const transfer = ((1 + RESTITUTION) * MASS_STRIKER) / (MASS_STRIKER + MASS_PIECE);
+            const vStrikerAtImpact = Math.max(120, vTargetNeeded / (cosCut * transfer));
+            const totalVirtualDist = distanceForSpeed(vStrikerAtImpact) + dSG;
+            const launchSpeed = Math.min(MAX_SPEED * 0.94, Math.max(MIN_SPEED * 1.35, speedForDistance(totalVirtualDist)));
+
+            let score = cosCut * 120 - (dTP * 0.11) - (dSG * 0.06);
+            if (target.type === 'QUEEN') score += 28;
+            if (predictScratchRisk(sx, sy, uSGx * launchSpeed, uSGy * launchSpeed, gx, gy)) {
+              score -= 95;
+            }
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestShot = {
+                strikerX: sx,
+                angle: Math.atan2(uSGy, uSGx),
+                speed: launchSpeed
+              };
+            }
+          }
+        }
+      }
+
+      // Fallback 1: 1-Cushion Bank Shot or Direct Hit on Unblocked Target
+      if (!bestShot && targets.length > 0) {
+        for (const target of targets) {
+          for (const sx of candidateXs) {
+            const dx = target.x - sx;
+            const dy = target.y - sy;
+            const d = Math.hypot(dx, dy);
+            const ignore = new Set([target.id]);
+            if (!segmentBlocked(sx, sy, target.x, target.y, STRIKER_R * 0.85, ignore)) {
+              // Aim slightly toward nearest pocket side
+              let nearPk = POCKETS[0], nearD = Infinity;
+              for (const pk of POCKETS) {
+                const pd = Math.hypot(pk.x - target.x, pk.y - target.y);
+                if (pd < nearD) { nearD = pd; nearPk = pk; }
+              }
+              const tx = target.x - ((nearPk.x - target.x) / (nearD || 1)) * (PIECE_R * 0.8);
+              const ty = target.y - ((nearPk.y - target.y) / (nearD || 1)) * (PIECE_R * 0.8);
+              const ang = Math.atan2(ty - sy, tx - sx);
+              bestShot = { strikerX: sx, angle: ang, speed: Math.min(MAX_SPEED * 0.82, 850 + d * 0.6) };
+              break;
+            }
+          }
+          if (bestShot) break;
+        }
+      }
+
+      // Fallback 2: Cluster scatter / rebound guaranteed valid shot
+      if (!bestShot) {
+        const sx = candidateXs[Math.floor(candidateXs.length / 2)];
+        const fallbackTarget = targets[0] || state.pieces.find(p => !p.pocketed) || { x: 400, y: 400 };
+        const ang = Math.atan2(fallbackTarget.y - sy, fallbackTarget.x - sx);
+        bestShot = { strikerX: sx, angle: ang, speed: 1050 };
+      }
+
+      // Apply difficulty-based human-like jitter
+      let angJitter = 0.018;
+      let spdJitter = 0.06;
+      if (state.aiDifficulty === 'EASY') { angJitter = 0.058; spdJitter = 0.14; }
+      else if (state.aiDifficulty === 'PRO') { angJitter = 0.004; spdJitter = 0.02; }
+
+      bestShot.angle += (Math.random() * 2 - 1) * angJitter;
+      bestShot.speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, bestShot.speed * (1 + (Math.random() * 2 - 1) * spdJitter)));
+      return bestShot;
+    }
+
+    let aiTimer = null;
+    function clearAITimer() {
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+    }
+
+    function scheduleAIShot() {
+      clearAITimer();
+      const myBoardNum = state.boardNumber;
+      const myTurn = state.currentTurn;
+
+      aiTimer = setTimeout(() => {
+        if (state.phase !== 'AI_THINKING' || state.boardNumber !== myBoardNum || state.currentTurn !== myTurn) return;
+        const plan = computeAIShot();
+
+        // Smoothly glide striker to chosen X
+        const startX = state.striker.x;
+        const targetX = plan.strikerX;
+        const glideStart = performance.now();
+        const glideDur = 420;
+
+        function animateGlide(now) {
+          if (state.phase !== 'AI_THINKING' || state.boardNumber !== myBoardNum) return;
+          const t = Math.min(1, (now - glideStart) / glideDur);
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          state.striker.x = startX + (targetX - startX) * ease;
+          syncSliderToStriker();
+
+          if (t < 1) {
+            requestAnimationFrame(animateGlide);
+          } else {
+            // Brief aim preview before releasing shot
+            const pullMag = ((plan.speed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)) * (MAX_PULL - MIN_PULL) + MIN_PULL;
+            state.aim.active = true;
+            state.aim.valid = true;
+            state.aim.pullX = -Math.cos(plan.angle) * pullMag;
+            state.aim.pullY = -Math.sin(plan.angle) * pullMag;
+
+            if (state.net.role === 'HOST') {
+              broadcastAimPreview(true);
+            }
+
+            aiTimer = setTimeout(() => {
+              if (state.phase !== 'AI_THINKING' || state.boardNumber !== myBoardNum) return;
+              state.aim.active = false;
+              const vx = Math.cos(plan.angle) * plan.speed;
+              const vy = Math.sin(plan.angle) * plan.speed;
+              launchShot(state.striker.x, vx, vy);
+            }, 340);
+          }
+        }
+        requestAnimationFrame(animateGlide);
+      }, 480);
+    }
+
+    function launchShot(strikerX, vx, vy) {
+      state.striker.x = strikerX;
+      state.striker.vx = vx;
+      state.striker.vy = vy;
+      state.shotStats = {
+        whitePocketed: 0,
+        blackPocketed: 0,
+        queenPocketed: false,
+        strikerPocketed: false,
+        anyTouched: false
+      };
+      state.phase = 'SHOOTING';
+      state.aim.active = false;
+      state.remoteAim.active = false;
+      Sound.clack(0.45, 1.25);
+
+      if (state.net.role === 'HOST') {
+        Net.send({ type: 'EXECUTE_SHOT', strikerX, vx, vy });
+      }
+      updateHUD();
+    }
+
+    /* ============================================================
+       SERVERLESS P2P MULTIPLAYER (PeerJS + BroadcastChannel + AI Fallback)
+    ============================================================ */
+    const Net = (() => {
+      let peer = null;
+      let conn = null;
+      let bc = null;
+      let roomCode = '';
+      let invitedEmailHash = '';
+      let inviteToken = '';
+      let lastAimSent = 0;
+
+      function randomRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function cleanup() {
+        if (conn) { try { conn.close(); } catch (_) {} conn = null; }
+        if (peer) { try { peer.destroy(); } catch (_) {} peer = null; }
+        if (bc) { try { bc.close(); } catch (_) {} bc = null; }
+        state.net.role = 'NONE';
+        state.net.roomCode = '';
+        state.net.connected = false;
+      }
+
+      function send(msg) {
+        if (bc) {
+          try { bc.postMessage({ from: state.net.role, payload: msg }); } catch (_) {}
+        }
+        if (conn && conn.open) {
+          try { conn.send(msg); } catch (_) {}
+        }
+      }
+
+      function handleIncoming(msg) {
+        if (!msg || !msg.type) return;
+
+        if (state.net.role === 'HOST') {
+          if (msg.type === 'HELLO') {
+            const guest = msg.profile || {};
+            if (invitedEmailHash) {
+              const tokenOk = msg.token && msg.token === inviteToken;
+              const emailOk = guest.emailHash && guest.emailHash === invitedEmailHash;
+              if (!tokenOk && !emailOk) {
+                send({ type: 'REJECT', reason: 'Private room email invite mismatch.' });
+                return;
+              }
+            }
+            state.net.connected = true;
+            state.players[1].name = guest.name || 'Online Guest';
+            state.players[1].avatar = guest.avatar || '🧑';
+            state.players[1].isAI = false;
+            state.players[1].verified = !!guest.emailVerified;
+            state.players[1].rank = guest.rank || 'Challenger';
+
+            // If AI was currently thinking or playing fallback, hand turn cleanly back to human Guest
+            clearAITimer();
+            if (state.phase === 'AI_THINKING') {
+              state.phase = 'AIMING';
+            }
+
+            document.getElementById('hostWaitStatus').textContent = `✓ Connected: ${state.players[1].name}`;
+            document.getElementById('hostWaitStatus').style.color = 'var(--accent-emerald)';
+            closeModal('modalOnline');
+            showToast(`${state.players[1].name} joined the room!`);
+            addLog(`${state.players[1].name} connected (P2P Online).`, 'win');
+            updateHUD();
+
+            send({
+              type: 'WELCOME',
+              hostProfile: {
+                name: userProfile.name,
+                avatar: userProfile.avatar,
+                verified: userProfile.emailVerified,
+                rank: getRankName(userProfile.xp)
+              },
+              state: serializeState()
+            });
+          } else if (msg.type === 'AIM_PREVIEW') {
+            if (state.currentTurn === 1 && state.phase === 'AIMING') {
+              state.striker.x = msg.strikerX;
+              state.remoteAim.active = !!msg.active;
+              state.remoteAim.strikerX = msg.strikerX;
+              state.remoteAim.pullX = msg.pullX || 0;
+              state.remoteAim.pullY = msg.pullY || 0;
+              syncSliderToStriker();
+            }
+          } else if (msg.type === 'SHOT') {
+            if (state.currentTurn === 1 && state.phase === 'AIMING') {
+              launchShot(msg.strikerX, msg.vx, msg.vy);
+            }
+          } else if (msg.type === 'LEAVE') {
+            onOpponentDisconnected();
+          }
+        } else if (state.net.role === 'GUEST') {
+          if (msg.type === 'REJECT') {
+            document.getElementById('joinStatusMsg').textContent = '❌ ' + (msg.reason || 'Access denied.');
+            document.getElementById('joinStatusMsg').style.color = '#ff9c9c';
+            cleanup();
+          } else if (msg.type === 'WELCOME') {
+            state.net.connected = true;
+            closeModal('modalOnline');
+            applySerializedState(msg.state);
+            showToast(`Joined ${msg.hostProfile.name}'s room!`);
+            addLog(`Connected to Host ${msg.hostProfile.name}.`, 'win');
+          } else if (msg.type === 'AIM_PREVIEW') {
+            if (state.phase === 'AIMING' || state.phase === 'AI_THINKING') {
+              state.striker.x = msg.strikerX;
+              state.remoteAim.active = !!msg.active;
+              state.remoteAim.strikerX = msg.strikerX;
+              state.remoteAim.pullX = msg.pullX || 0;
+              state.remoteAim.pullY = msg.pullY || 0;
+              syncSliderToStriker();
+            }
+          } else if (msg.type === 'EXECUTE_SHOT') {
+            state.striker.x = msg.strikerX;
+            state.striker.vx = msg.vx;
+            state.striker.vy = msg.vy;
+            state.phase = 'SHOOTING';
+            state.aim.active = false;
+            state.remoteAim.active = false;
+            Sound.clack(0.45, 1.25);
+          } else if (msg.type === 'STATE_SYNC') {
+            applySerializedState(msg.state);
+          } else if (msg.type === 'LEAVE') {
+            showToast('Host left — Smart AI took over!', 'foul');
+            addLog('Host disconnected. Switched to Smart AI fallback.', 'foul');
+            cleanup();
+            state.mode = 'AI';
+            state.players[0].isAI = true;
+            state.players[1].isAI = false;
+            // Make local guest Player 1 vs AI locally so they can keep playing seamlessly
+            convertGuestToLocalVsAI();
+          }
+        }
+      }
+
+      function onOpponentDisconnected() {
+        if (state.net.role === 'HOST') {
+          state.net.connected = false;
+          state.players[1].isAI = true;
+          state.players[1].name = 'CarromBot (AI Fallback)';
+          state.players[1].avatar = '🤖';
+          state.players[1].rank = 'AI • Fallback';
+          showToast('Opponent disconnected! Smart AI took over.', 'foul');
+          addLog('Opponent disconnected — Smart AI activated automatically.', 'foul');
+          updateHUD();
+          if (state.currentTurn === 1 && state.phase === 'AIMING') {
+            state.phase = 'AI_THINKING';
+            scheduleAIShot();
+          }
+        }
+      }
+
+      async function createRoom(inviteEmailRaw) {
+        cleanup();
+        roomCode = randomRoomCode();
+        state.mode = 'ONLINE';
+        state.net.role = 'HOST';
+        state.net.roomCode = roomCode;
+        state.net.connected = false;
+
+        const cleanEmail = (inviteEmailRaw || '').trim().toLowerCase();
+        invitedEmailHash = cleanEmail ? await sha256Hex(cleanEmail) : '';
+        inviteToken = cleanEmail ? (await sha256Hex(roomCode + ':' + cleanEmail)).slice(0, 12) : '';
+
+        // Setup Match with AI fallback ready
+        resetMatch('ONLINE', { keepOnlineMeta: true });
+        state.players[1].name = 'Waiting... (AI Ready)';
+        state.players[1].isAI = true;
+        updateHUD();
+
+        // 1. BroadcastChannel (works across tabs instantaneously, offline-safe)
+        if ('BroadcastChannel' in window) {
+          bc = new BroadcastChannel('carrom_royale_' + roomCode);
+          bc.onmessage = (ev) => {
+            if (ev.data && ev.data.from === 'GUEST') handleIncoming(ev.data.payload);
+          };
+        }
+
+        // 2. PeerJS WebRTC (cross-device internet multiplayer)
+        if (typeof window.Peer === 'function') {
+          try {
+            peer = new window.Peer('carrom-royale-host-' + roomCode);
+            peer.on('connection', (c) => {
+              conn = c;
+              conn.on('data', handleIncoming);
+              conn.on('close', onOpponentDisconnected);
+              conn.on('error', onOpponentDisconnected);
+            });
+          } catch (_) {}
+        }
+
+        // Update Host UI
+        document.getElementById('displayRoomCode').textContent = roomCode;
+        document.getElementById('hostRoomActiveBox').style.display = 'block';
+        document.getElementById('hostWaitStatus').textContent = cleanEmail
+          ? `Locked for ${cleanEmail} • Waiting for opponent...`
+          : 'Open room code ready • Waiting for opponent...';
+        document.getElementById('hostWaitStatus').style.color = 'var(--accent-gold)';
+
+        const url = buildInviteUrl(roomCode, inviteToken);
+        const mailto = document.getElementById('btnMailtoInvite');
+        mailto.href = `mailto:${encodeURIComponent(cleanEmail)}?subject=${encodeURIComponent('Join my Carrom Royale match!')}&body=${encodeURIComponent(`Let's play Carrom Royale!\n\nRoom Code: ${roomCode}\nDirect Invite Link: ${url}`)}`;
+      }
+
+      async function joinRoom(codeRaw, tokenRaw) {
+        cleanup();
+        roomCode = (codeRaw || '').trim().toUpperCase();
+        if (!roomCode) return;
+
+        const statusEl = document.getElementById('joinStatusMsg');
+        statusEl.textContent = 'Connecting to room ' + roomCode + '...';
+        statusEl.style.color = 'var(--accent-gold)';
+
+        state.mode = 'ONLINE';
+        state.net.role = 'GUEST';
+        state.net.roomCode = roomCode;
+        state.net.connected = false;
+
+        const myEmailHash = userProfile.email ? await sha256Hex(userProfile.email.toLowerCase()) : '';
+        const helloPayload = {
+          type: 'HELLO',
+          token: (tokenRaw || '').trim(),
+          profile: {
+            name: userProfile.name,
+            avatar: userProfile.avatar,
+            emailVerified: userProfile.emailVerified,
+            emailHash: myEmailHash,
+            rank: getRankName(userProfile.xp)
+          }
+        };
+
+        // 1. Try BroadcastChannel immediately (same browser tabs)
+        if ('BroadcastChannel' in window) {
+          bc = new BroadcastChannel('carrom_royale_' + roomCode);
+          bc.onmessage = (ev) => {
+            if (ev.data && ev.data.from === 'HOST') handleIncoming(ev.data.payload);
+          };
+          bc.postMessage({ from: 'GUEST', payload: helloPayload });
+        }
+
+        // 2. Try PeerJS WebRTC (cross-device)
+        if (typeof window.Peer === 'function') {
+          try {
+            peer = new window.Peer();
+            peer.on('open', () => {
+              conn = peer.connect('carrom-royale-host-' + roomCode, { reliable: true });
+              conn.on('open', () => {
+                conn.send(helloPayload);
+              });
+              conn.on('data', handleIncoming);
+              conn.on('close', () => {
+                if (state.net.connected) handleIncoming({ type: 'LEAVE' });
+              });
+            });
+            peer.on('error', () => {
+              if (!state.net.connected) {
+                statusEl.textContent = 'Waiting on local/P2P channel... If no host exists, you can switch to Smart AI mode!';
+              }
+            });
+          } catch (_) {}
+        }
+
+        // Timeout helpful message if nobody responds
+        setTimeout(() => {
+          if (!state.net.connected && state.net.role === 'GUEST') {
+            statusEl.textContent = 'No host responded yet. Verify the Room Code or start an Offline vs AI match.';
+          }
+        }, 4500);
+      }
+
+      function buildInviteUrl(code, token) {
+        const base = window.location.href.split('?')[0];
+        const params = new URLSearchParams();
+        params.set('room', code);
+        if (token) params.set('token', token);
+        return `${base}?${params.toString()}`;
+      }
+
+      function throttledAim(active) {
+        if (state.net.role === 'NONE' || !state.net.connected) return;
+        const now = performance.now();
+        if (active && now - lastAimSent < 65) return;
+        lastAimSent = now;
+        send({
+          type: 'AIM_PREVIEW',
+          active,
+          strikerX: state.striker.x,
+          pullX: state.aim.pullX,
+          pullY: state.aim.pullY
+        });
+      }
+
+      return { cleanup, send, createRoom, joinRoom, buildInviteUrl, throttledAim };
+    })();
+
+    function broadcastAimPreview(active) {
+      Net.throttledAim(active);
+    }
+
+    function serializeState() {
+      return {
+        boardNumber: state.boardNumber,
+        matchTarget: state.matchTarget,
+        phase: state.phase,
+        currentTurn: state.currentTurn,
+        isBreakShot: state.isBreakShot,
+        queenState: state.queenState,
+        queenOwner: state.queenOwner,
+        queenPendingPlayer: state.queenPendingPlayer,
+        players: state.players.map(p => ({ ...p })),
+        pieces: state.pieces.map(p => ({ ...p })),
+        striker: { ...state.striker }
+      };
+    }
+
+    function applySerializedState(s) {
+      state.boardNumber = s.boardNumber;
+      state.matchTarget = s.matchTarget;
+      state.phase = s.phase;
+      state.currentTurn = s.currentTurn;
+      state.isBreakShot = s.isBreakShot;
+      state.queenState = s.queenState;
+      state.queenOwner = s.queenOwner;
+      state.queenPendingPlayer = s.queenPendingPlayer;
+      state.players = s.players.map(p => ({ ...p }));
+      state.pieces = s.pieces.map(p => ({ ...p }));
+      state.striker = { ...s.striker };
+      state.fallingPieces = [];
+      syncSliderToStriker();
+      updateHUD();
+    }
+
+    function broadcastStateSync() {
+      if (state.net.role === 'HOST' && state.net.connected) {
+        Net.send({ type: 'STATE_SYNC', state: serializeState() });
+      }
+    }
+
+    function convertGuestToLocalVsAI() {
+      const myName = userProfile.name;
+      const myAv = userProfile.avatar;
+      state.players[0] = {
+        ...state.players[1],
+        name: myName,
+        avatar: myAv,
+        isAI: false
+      };
+      state.players[1] = {
+        ...state.players[0],
+        name: 'CarromBot (AI)',
+        avatar: '🤖',
+        color: state.players[0].color === 'WHITE' ? 'BLACK' : 'WHITE',
+        isAI: true,
+        rank: 'AI • Medium'
+      };
+      state.currentTurn = 0;
+      startNextTurn();
+    }
+
+    /* ============================================================
+       BOARD RENDERER (HiDPI Wood & Ivory Tournament Canvas)
+    ============================================================ */
+    const canvas = document.getElementById('carromCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvasForHiDPI() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = BOARD_SIZE * dpr;
+      canvas.height = BOARD_SIZE * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function raycastFirstHit(sx, sy, ux, uy) {
+      // Find first wall or piece contact point for aim trajectory preview
+      let minT = Infinity;
+      let hitType = 'WALL';
+
+      // Check walls
+      const pad = STRIKER_R;
+      if (ux < -1e-5) minT = Math.min(minT, (MIN_WALL + pad - sx) / ux);
+      if (ux > 1e-5) minT = Math.min(minT, (MAX_WALL - pad - sx) / ux);
+      if (uy < -1e-5) minT = Math.min(minT, (MIN_WALL + pad - sy) / uy);
+      if (uy > 1e-5) minT = Math.min(minT, (MAX_WALL - pad - sy) / uy);
+
+      // Check pieces (circle-ray intersection with combined radius)
+      for (const p of state.pieces) {
+        if (p.pocketed) continue;
+        const fx = sx - p.x;
+        const fy = sy - p.y;
+        const R = STRIKER_R + p.r;
+        const b = 2 * (fx * ux + fy * uy);
+        const c = fx * fx + fy * fy - R * R;
+        const disc = b * b - 4 * c;
+        if (disc >= 0) {
+          const t = (-b - Math.sqrt(disc)) * 0.5;
+          if (t > 0 && t < minT) {
+            minT = t;
+            hitType = 'PIECE';
+          }
+        }
+      }
+
+      return {
+        x: sx + ux * minT,
+        y: sy + uy * minT,
+        t: minT,
+        hitType
+      };
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
+
+      // 1. Outer Rosewood Frame
+      const frameGrad = ctx.createLinearGradient(0, 0, BOARD_SIZE, BOARD_SIZE);
+      frameGrad.addColorStop(0, '#4e2715');
+      frameGrad.addColorStop(0.5, '#36190c');
+      frameGrad.addColorStop(1, '#261006');
+      ctx.fillStyle = frameGrad;
+      ctx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
+
+      // Frame brass inner trim
+      ctx.strokeStyle = 'rgba(240, 184, 73, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(MIN_WALL - 3, MIN_WALL - 3, PLAY_SPAN + 6, PLAY_SPAN + 6);
+
+      // 2. Playing Surface (Warm Tournament Birch)
+      const woodGrad = ctx.createRadialGradient(400, 400, 60, 400, 400, 520);
+      woodGrad.addColorStop(0, '#f5deb3');
+      woodGrad.addColorStop(0.7, '#ecd09e');
+      woodGrad.addColorStop(1, '#dfc089');
+      ctx.fillStyle = woodGrad;
+      ctx.beginPath();
+      ctx.roundRect(MIN_WALL, MIN_WALL, PLAY_SPAN, PLAY_SPAN, 16);
+      ctx.fill();
+
+      // Subtle wood grain lines
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(MIN_WALL, MIN_WALL, PLAY_SPAN, PLAY_SPAN, 16);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(130, 86, 40, 0.045)';
+      ctx.lineWidth = 1.2;
+      for (let y = MIN_WALL; y < MAX_WALL; y += 14) {
+        ctx.beginPath();
+        ctx.moveTo(MIN_WALL, y);
+        ctx.bezierCurveTo(260, y + 4, 540, y - 4, MAX_WALL, y + 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. Traditional Carrom Markings
+      // Center circles
+      ctx.strokeStyle = '#9c2d2d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(400, 400, 84, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#332418';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(400, 400, 89, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Center 8-point lotus/star
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(400, 400);
+        ctx.lineTo(400 + Math.cos(a) * 84, 400 + Math.sin(a) * 84);
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(156, 45, 45, 0.35)' : 'rgba(51, 36, 24, 0.25)';
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#9c2d2d';
+      ctx.beginPath();
+      ctx.arc(400, 400, PIECE_R + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f5deb3';
+      ctx.beginPath();
+      ctx.arc(400, 400, PIECE_R - 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4 Baselines (Top, Bottom, Left, Right)
+      const baselines = [
+        { x1: BASELINE_MIN_X, y1: TOP_BASELINE_Y, x2: BASELINE_MAX_X, y2: TOP_BASELINE_Y, horiz: true },
+        { x1: BASELINE_MIN_X, y1: BOTTOM_BASELINE_Y, x2: BASELINE_MAX_X, y2: BOTTOM_BASELINE_Y, horiz: true },
+        { x1: TOP_BASELINE_Y, y1: BASELINE_MIN_X, x2: TOP_BASELINE_Y, y2: BASELINE_MAX_X, horiz: false },
+        { x1: BOTTOM_BASELINE_Y, y1: BASELINE_MIN_X, x2: BOTTOM_BASELINE_Y, y2: BASELINE_MAX_X, horiz: false }
+      ];
+
+      baselines.forEach((b, idx) => {
+        const isActiveBaseline =
+          (idx === 1 && (state.currentTurn === 0 || state.mode === 'PRACTICE')) ||
+          (idx === 0 && state.currentTurn === 1 && state.mode !== 'PRACTICE');
+
+        ctx.strokeStyle = isActiveBaseline ? '#2b1d12' : 'rgba(51, 36, 24, 0.55)';
+        ctx.lineWidth = isActiveBaseline ? 2.4 : 1.6;
+        ctx.beginPath();
+        if (b.horiz) {
+          ctx.moveTo(b.x1, b.y1 - 15); ctx.lineTo(b.x2, b.y2 - 15);
+          ctx.moveTo(b.x1, b.y1 + 15); ctx.lineTo(b.x2, b.y2 + 15);
+        } else {
+          ctx.moveTo(b.x1 - 15, b.y1); ctx.lineTo(b.x2 - 15, b.y2);
+          ctx.moveTo(b.x1 + 15, b.y1); ctx.lineTo(b.x2 + 15, b.y2);
+        }
+        ctx.stroke();
+
+        // Baseline red end-circles
+        const ends = b.horiz
+          ? [{ x: b.x1, y: b.y1 }, { x: b.x2, y: b.y2 }]
+          : [{ x: b.x1, y: b.y1 }, { x: b.x2, y: b.y2 }];
+
+        ends.forEach(pt => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2);
+          ctx.fillStyle = '#b93434';
+          ctx.fill();
+          ctx.strokeStyle = '#2b1d12';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+      });
+
+      // Diagonal foul-line arrows pointing to pockets
+      POCKETS.forEach(pk => {
+        const dx = 400 - pk.x;
+        const dy = 400 - pk.y;
+        const d = Math.hypot(dx, dy);
+        const ux = dx / d;
+        const uy = dy / d;
+        const sx = pk.x + ux * 62;
+        const sy = pk.y + uy * 62;
+        const ex = pk.x + ux * 245;
+        const ey = pk.y + uy * 245;
+
+        ctx.strokeStyle = 'rgba(51, 36, 24, 0.52)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Decorative arrow arc near pocket
+        ctx.beginPath();
+        ctx.arc(sx, sy, 22, Math.atan2(-uy, -ux) - 0.85, Math.atan2(-uy, -ux) + 0.85);
+        ctx.stroke();
+      });
+
+      // 4. Corner Pockets
+      POCKETS.forEach(pk => {
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, POCKET_R + 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#3c2112';
+        ctx.fill();
+
+        const pGrad = ctx.createRadialGradient(pk.x, pk.y, 4, pk.x, pk.y, POCKET_R);
+        pGrad.addColorStop(0, '#070504');
+        pGrad.addColorStop(0.8, '#17110d');
+        pGrad.addColorStop(1, '#2b1d14');
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, POCKET_R, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 5. Falling into pocket animations
+      state.fallingPieces.forEach(fp => {
+        const t = Math.min(1, fp.progress);
+        const x = fp.x + (fp.targetX - fp.x) * t;
+        const y = fp.y + (fp.targetY - fp.y) * t;
+        const scale = 1 - t * 0.72;
+        ctx.save();
+        ctx.globalAlpha = 1 - t;
+        drawDisc(fp.type, x, y, fp.r * scale);
+        ctx.restore();
+      });
+
+      // 6. Carrom Men Pieces
+      for (const p of state.pieces) {
+        if (!p.pocketed) {
+          drawDisc(p.type, p.x, p.y, p.r);
+        }
+      }
+
+      // 7. Striker & Aim Slingshot
+      if (!state.striker.pocketed) {
+        const canLocalHumanAim = canLocalPlayerInteract();
+        if (canLocalHumanAim && state.phase === 'AIMING' && !state.aim.active) {
+          // Subtle readiness pulse ring
+          const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
+          ctx.beginPath();
+          ctx.arc(state.striker.x, state.striker.y, STRIKER_R + 6 + pulse * 3, 0, Math.PI * 2);
+          ctx.strokeStyle = state.striker.validPlacement
+            ? `rgba(46, 196, 134, ${0.35 + pulse * 0.35})`
+            : 'rgba(232, 93, 93, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        drawDisc('STRIKER', state.striker.x, state.striker.y, state.striker.r, !state.striker.validPlacement);
+
+        // Draw active aim (either local drag or remote opponent live aim)
+        const activeAim = state.aim.active ? state.aim : (state.remoteAim.active ? state.remoteAim : null);
+        if (activeAim) {
+          const pullMag = Math.hypot(activeAim.pullX, activeAim.pullY);
+          const cancelled = pullMag < MIN_PULL;
+          const clampedPull = Math.min(MAX_PULL, pullMag);
+          const ux = pullMag > 0.1 ? -activeAim.pullX / pullMag : 0;
+          const uy = pullMag > 0.1 ? -activeAim.pullY / pullMag : -1;
+
+          // Pull-back circle
+          ctx.beginPath();
+          ctx.arc(state.striker.x, state.striker.y, clampedPull, 0, Math.PI * 2);
+          ctx.strokeStyle = cancelled ? 'rgba(232, 93, 93, 0.45)' : 'rgba(240, 184, 73, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          if (!cancelled) {
+            // Slingshot handle line
+            const hx = state.striker.x - ux * clampedPull;
+            const hy = state.striker.y - uy * clampedPull;
+            ctx.beginPath();
+            ctx.moveTo(hx, hy);
+            ctx.lineTo(state.striker.x, state.striker.y);
+            ctx.strokeStyle = 'rgba(240, 184, 73, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+            ctx.fillStyle = '#f0b849';
+            ctx.fill();
+
+            // Raycasted forward trajectory & ghost ball
+            const hit = raycastFirstHit(state.striker.x, state.striker.y, ux, uy);
+            const previewDist = Math.min(hit.t, 440);
+            const ex = state.striker.x + ux * previewDist;
+            const ey = state.striker.y + uy * previewDist;
+
+            ctx.save();
+            ctx.setLineDash([8, 7]);
+            ctx.beginPath();
+            ctx.moveTo(state.striker.x, state.striker.y);
+            ctx.lineTo(ex, ey);
+            ctx.strokeStyle = 'rgba(46, 196, 134, 0.9)';
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+            ctx.restore();
+
+            if (hit.hitType === 'PIECE' && hit.t <= 520) {
+              ctx.beginPath();
+              ctx.arc(hit.x, hit.y, STRIKER_R, 0, Math.PI * 2);
+              ctx.strokeStyle = 'rgba(46, 196, 134, 0.75)';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+    }
+
+    function drawDisc(type, x, y, r, invalidHighlight = false) {
+      if (r <= 1) return;
+
+      // Drop shadow
+      ctx.beginPath();
+      ctx.arc(x + 2, y + 3, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.fill();
+
+      if (type === 'WHITE') {
+        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.7, '#efe2c8');
+        g.addColorStop(1, '#c8b38d');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#a8926d';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Concentric carrom rings
+        ctx.strokeStyle = 'rgba(155, 130, 90, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.65, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, r * 0.32, 0, Math.PI * 2); ctx.stroke();
+      } else if (type === 'BLACK') {
+        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        g.addColorStop(0, '#5a5652');
+        g.addColorStop(0.65, '#252220');
+        g.addColorStop(1, '#100e0d');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#090807';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.65, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, r * 0.32, 0, Math.PI * 2); ctx.stroke();
+      } else if (type === 'QUEEN') {
+        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        g.addColorStop(0, '#ff7d96');
+        g.addColorStop(0.65, '#c91f42');
+        g.addColorStop(1, '#780c22');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffe599';
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'STRIKER') {
+        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        g.addColorStop(0, '#fff7dc');
+        g.addColorStop(0.55, '#f2c157');
+        g.addColorStop(1, '#a96b16');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = invalidHighlight ? '#e85d5d' : '#5e3807';
+        ctx.lineWidth = invalidHighlight ? 3 : 2;
+        ctx.stroke();
+
+        // Decorative star emblem
+        ctx.strokeStyle = 'rgba(94, 56, 7, 0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, r * 0.25, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    /* ============================================================
+       CANVAS POINTER / MOUSE / TOUCH INPUT
+    ============================================================ */
+    function canLocalPlayerInteract() {
+      if (state.phase !== 'AIMING') return false;
+      if (state.mode === 'PRACTICE') return true;
+      if (state.mode === 'LOCAL_2P') return true;
+      if (state.mode === 'AI') return state.currentTurn === 0;
+      if (state.mode === 'ONLINE') {
+        if (state.net.role === 'HOST') return state.currentTurn === 0;
+        if (state.net.role === 'GUEST') return state.currentTurn === 1;
+      }
+      return false;
+    }
+
+    function toBoardCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * BOARD_SIZE,
+        y: ((clientY - rect.top) / rect.height) * BOARD_SIZE
+      };
+    }
+
+    let activePointerId = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      Sound.ensureCtx();
+      if (!canLocalPlayerInteract()) return;
+      if (activePointerId !== null) return;
+
+      const pt = toBoardCoords(e.clientX, e.clientY);
+      const distToStriker = Math.hypot(pt.x - state.striker.x, pt.y - state.striker.y);
+
+      // Generous touch/mouse grab zone around striker
+      if (distToStriker <= 96) {
+        if (!state.striker.validPlacement) {
+          showToast('Move striker clear of overlapping pieces!', 'foul');
+          return;
+        }
+        activePointerId = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
+        state.aim.active = true;
+        state.aim.pullX = pt.x - state.striker.x;
+        state.aim.pullY = pt.y - state.striker.y;
+        updatePowerReadout();
+      } else if (Math.abs(pt.y - state.striker.y) <= 46 && pt.x >= BASELINE_MIN_X - 20 && pt.x <= BASELINE_MAX_X + 20) {
+        // Quick tap along baseline repositions striker cleanly
+        moveStrikerToX(pt.x);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activePointerId || !state.aim.active) return;
+      const pt = toBoardCoords(e.clientX, e.clientY);
+      state.aim.pullX = pt.x - state.striker.x;
+      state.aim.pullY = pt.y - state.striker.y;
+      updatePowerReadout();
+      broadcastAimPreview(true);
+    });
+
+    function releasePointer(e) {
+      if (e.pointerId !== activePointerId) return;
+      activePointerId = null;
+
+      if (!state.aim.active) return;
+      const pullMag = Math.hypot(state.aim.pullX, state.aim.pullY);
+      state.aim.active = false;
+      broadcastAimPreview(false);
+
+      if (pullMag < MIN_PULL || !state.striker.validPlacement) {
+        document.getElementById('powerReadout').textContent = 'Ready';
+        return;
+      }
+
+      const clamped = Math.min(MAX_PULL, pullMag);
+      const ratio = (clamped - MIN_PULL) / (MAX_PULL - MIN_PULL);
+      const speed = MIN_SPEED + Math.pow(ratio, 1.08) * (MAX_SPEED - MIN_SPEED);
+      const ux = -state.aim.pullX / pullMag;
+      const uy = -state.aim.pullY / pullMag;
+      const vx = ux * speed;
+      const vy = uy * speed;
+
+      document.getElementById('powerReadout').textContent = 'Ready';
+
+      if (state.mode === 'ONLINE' && state.net.role === 'GUEST') {
+        state.phase = 'SHOOTING';
+        Net.send({ type: 'SHOT', strikerX: state.striker.x, vx, vy });
+      } else {
+        launchShot(state.striker.x, vx, vy);
+      }
+    }
+
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+
+    function updatePowerReadout() {
+      const mag = Math.hypot(state.aim.pullX, state.aim.pullY);
+      const el = document.getElementById('powerReadout');
+      if (mag < MIN_PULL) {
+        el.textContent = 'Cancel';
+        el.style.color = '#ff9c9c';
+      } else {
+        const pct = Math.min(100, Math.round(((mag - MIN_PULL) / (MAX_PULL - MIN_PULL)) * 100));
+        el.textContent = pct + '%';
+        el.style.color = 'var(--accent-gold)';
+      }
+    }
+
+    const strikerSlider = document.getElementById('strikerSlider');
+    function moveStrikerToX(rawX) {
+      if (!canLocalPlayerInteract()) return;
+      const x = Math.max(BASELINE_MIN_X, Math.min(BASELINE_MAX_X, Number(rawX)));
+      state.striker.x = x;
+      state.striker.validPlacement = isSpotClear(x, state.striker.y, STRIKER_R);
+      syncSliderToStriker();
+      broadcastAimPreview(false);
+    }
+
+    function syncSliderToStriker() {
+      strikerSlider.value = Math.round(state.striker.x);
+    }
+
+    strikerSlider.addEventListener('input', (e) => {
+      moveStrikerToX(e.target.value);
+    });
+
+    /* ============================================================
+       MATCH SETUP & UI SYNCHRONIZATION
+    ============================================================ */
+    function resetBoard(keepScores = false) {
+      clearAITimer();
+      state.pieces = createRackPieces();
+      state.fallingPieces = [];
+      state.queenState = 'ON_BOARD';
+      state.queenOwner = null;
+      state.queenPendingPlayer = null;
+      state.isBreakShot = true;
+
+      if (!keepScores) {
+        state.boardNumber = 1;
+        state.players[0].score = 0;
+        state.players[1].score = 0;
+      }
+
+      state.players[0].due = 0;
+      state.players[1].due = 0;
+
+      // Official ICF alternating break & White color assignment per board
+      const breakerIdx = (state.mode === 'PRACTICE') ? 0 : ((state.boardNumber - 1) % 2);
+      state.currentTurn = breakerIdx;
+      state.players[breakerIdx].color = 'WHITE';
+      state.players[1 - breakerIdx].color = 'BLACK';
+
+      startNextTurn();
+      if (state.boardNumber > 1 && state.mode !== 'PRACTICE') {
+        const msg = `Board ${state.boardNumber}: ${state.players[breakerIdx].name} breaks with White!`;
+        showToast(msg);
+        addLog(msg);
+      }
+    }
+
+    function resetMatch(mode, opts = {}) {
+      clearAITimer();
+      if (!opts.keepOnlineMeta) {
+        Net.cleanup();
+      }
+      state.mode = mode;
+
+      if (mode === 'AI') {
+        state.players[0] = {
+          name: userProfile.name, avatar: userProfile.avatar, color: 'WHITE',
+          score: 0, due: 0, isAI: false, verified: userProfile.emailVerified, rank: getRankName(userProfile.xp)
+        };
+        const diffLabel = state.aiDifficulty[0] + state.aiDifficulty.slice(1).toLowerCase();
+        state.players[1] = {
+          name: 'CarromBot', avatar: '🤖', color: 'BLACK',
+          score: 0, due: 0, isAI: true, verified: false, rank: `AI • ${diffLabel}`
+        };
+        document.getElementById('modeSubtitle').textContent = `Offline • vs Smart AI (${diffLabel})`;
+      } else if (mode === 'PRACTICE') {
+        state.players[0] = {
+          name: userProfile.name, avatar: userProfile.avatar, color: 'WHITE',
+          score: 0, due: 0, isAI: false, verified: userProfile.emailVerified, rank: getRankName(userProfile.xp)
+        };
+        state.players[1] = {
+          name: 'Practice Rack', avatar: '🎯', color: 'BLACK',
+          score: 0, due: 0, isAI: false, verified: false, rank: 'Solo Sandbox'
+        };
+        document.getElementById('modeSubtitle').textContent = 'Offline • Free Practice Mode';
+      } else if (mode === 'LOCAL_2P') {
+        state.players[0] = {
+          name: userProfile.name, avatar: userProfile.avatar, color: 'WHITE',
+          score: 0, due: 0, isAI: false, verified: userProfile.emailVerified, rank: getRankName(userProfile.xp)
+        };
+        state.players[1] = {
+          name: 'Player 2', avatar: '👥', color: 'BLACK',
+          score: 0, due: 0, isAI: false, verified: false, rank: 'Local 2P'
+        };
+        document.getElementById('modeSubtitle').textContent = 'Offline • Pass & Play (2P)';
+      } else if (mode === 'ONLINE') {
+        state.players[0] = {
+          name: userProfile.name, avatar: userProfile.avatar, color: 'WHITE',
+          score: 0, due: 0, isAI: false, verified: userProfile.emailVerified, rank: getRankName(userProfile.xp)
+        };
+        state.players[1] = {
+          name: 'CarromBot (AI Standby)', avatar: '🤖', color: 'BLACK',
+          score: 0, due: 0, isAI: true, verified: false, rank: 'Online Room'
+        };
+        document.getElementById('modeSubtitle').textContent = `Online Room • ${state.net.roomCode || 'Lobby'}`;
+      }
+
+      document.getElementById('eventLog').innerHTML = '';
+      addLog(`Started ${document.getElementById('modeSubtitle').textContent}.`);
+      resetBoard(false);
+    }
+
+    function updateHUD() {
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+
+      // Card highlights
+      document.getElementById('cardP1').classList.toggle('active-turn', state.currentTurn === 0 && state.phase !== 'GAME_OVER');
+      document.getElementById('cardP2').classList.toggle('active-turn', state.currentTurn === 1 && state.phase !== 'GAME_OVER');
+
+      // Player 1 card
+      document.getElementById('p1Avatar').textContent = p1.avatar;
+      document.getElementById('p1Name').textContent = p1.name;
+      document.getElementById('p1Score').textContent = p1.score;
+      document.getElementById('p1RankTag').textContent = p1.rank;
+      const p1ColorEl = document.getElementById('p1ColorBadge');
+      p1ColorEl.textContent = p1.color === 'WHITE' ? 'White' : 'Black';
+      p1ColorEl.className = 'badge ' + (p1.color === 'WHITE' ? 'badge-white' : 'badge-black');
+      const p1RoleEl = document.getElementById('p1RoleBadge');
+      p1RoleEl.textContent = p1.verified ? '✓ Email Auth' : (state.net.role === 'HOST' ? 'Host' : 'Local');
+      p1RoleEl.className = 'badge ' + (p1.verified ? 'badge-verified' : 'badge-ai');
+
+      const p1Due = document.getElementById('p1DueBadge');
+      p1Due.style.display = p1.due > 0 ? 'inline-flex' : 'none';
+      p1Due.textContent = `Due: ${p1.due}`;
+
+      // Player 2 card
+      document.getElementById('p2Avatar').textContent = p2.avatar;
+      document.getElementById('p2Name').textContent = p2.name;
+      document.getElementById('p2Score').textContent = p2.score;
+      const p2ColorEl = document.getElementById('p2ColorBadge');
+      p2ColorEl.textContent = p2.color === 'WHITE' ? 'White' : 'Black';
+      p2ColorEl.className = 'badge ' + (p2.color === 'WHITE' ? 'badge-white' : 'badge-black');
+      const p2RoleEl = document.getElementById('p2RoleBadge');
+      p2RoleEl.textContent = p2.isAI ? p2.rank : (p2.verified ? '✓ Email Auth' : 'Opponent');
+      p2RoleEl.className = 'badge ' + (p2.verified ? 'badge-verified' : 'badge-ai');
+
+      const p2Due = document.getElementById('p2DueBadge');
+      p2Due.style.display = p2.due > 0 ? 'inline-flex' : 'none';
+      p2Due.textContent = `Due: ${p2.due}`;
+
+      // Piece trays
+      const rem1 = countRemaining(p1.color);
+      const rem2 = countRemaining(p2.color);
+      document.getElementById('p1Remaining').textContent = rem1;
+      document.getElementById('p2Remaining').textContent = rem2;
+      renderTray('p1Tray', p1.color, 9 - rem1);
+      renderTray('p2Tray', p2.color, 9 - rem2);
+
+      // Match overview
+      document.getElementById('hudBoardNum').textContent = state.mode === 'PRACTICE' ? 'Practice' : `Board ${state.boardNumber}`;
+      document.getElementById('hudTargetScore').textContent = state.mode === 'PRACTICE' ? 'Unlimited' : (state.matchTarget === 1 ? '1 Board' : `${state.matchTarget} pts`);
+
+      const qText = state.queenState === 'ON_BOARD'
+        ? 'On Board (3 pts)'
+        : state.queenState === 'PENDING_COVER'
+          ? `Cover Needed (${state.players[state.queenPendingPlayer].name})`
+          : `Covered by ${state.players[state.queenOwner].name}`;
+      document.getElementById('hudQueenStatus').textContent = qText;
+
+      document.getElementById('hudConnection').textContent = state.mode === 'ONLINE'
+        ? (state.net.connected ? `Live (${state.net.roomCode})` : `Room ${state.net.roomCode} (AI Standby)`)
+        : 'Offline';
+
+      // Practice button visibility
+      document.getElementById('btnPracticeClear').style.display = state.mode === 'PRACTICE' ? 'inline-flex' : 'none';
+
+      // Status banner
+      const cur = state.players[state.currentTurn];
+      const emoji = cur.color === 'WHITE' ? '⚪' : '⚫';
+      document.getElementById('turnIndicatorEmoji').textContent = state.mode === 'PRACTICE' ? '🎯' : emoji;
+
+      let statusMsg = '';
+      if (state.mode === 'PRACTICE') {
+        statusMsg = 'Free Practice — Aim & shoot freely!';
+      } else if (state.phase === 'SHOOTING') {
+        statusMsg = `${cur.name} shot in motion...`;
+      } else if (state.phase === 'AI_THINKING') {
+        statusMsg = `${cur.name} is calculating angle & power...`;
+      } else if (state.isBreakShot) {
+        statusMsg = `${cur.name}'s Turn — Break the rack!`;
+      } else if (!canLocalPlayerInteract() && state.mode === 'ONLINE') {
+        statusMsg = `Waiting for ${cur.name}'s shot...`;
+      } else {
+        statusMsg = `${cur.name}'s Turn (${cur.color === 'WHITE' ? 'White' : 'Black'})`;
+      }
+      document.getElementById('statusBannerText').textContent = statusMsg;
+
+      const queenBadge = document.getElementById('queenBannerBadge');
+      queenBadge.style.display = state.queenState === 'PENDING_COVER' ? 'inline-flex' : 'none';
+
+      // Enable/disable striker slider
+      strikerSlider.disabled = !canLocalPlayerInteract();
+    }
+
+    function renderTray(elId, color, pocketedCount) {
+      const el = document.getElementById(elId);
+      const cls = color === 'WHITE' ? 'white' : 'black';
+      let html = '';
+      for (let i = 0; i < 9; i++) {
+        html += `<span class="mini-disc ${cls} ${i < pocketedCount ? 'pocketed' : ''}"></span>`;
+      }
+      el.innerHTML = html;
+    }
+
+    function updateProfileUI() {
+      document.getElementById('topAvatar').textContent = userProfile.avatar;
+      document.getElementById('topName').textContent = userProfile.name;
+      document.getElementById('topCoins').textContent = userProfile.coins;
+      document.getElementById('profCoins').textContent = userProfile.coins;
+      document.getElementById('profRankText').textContent = `${getRankName(userProfile.xp)} (${userProfile.xp} XP)`;
+      document.getElementById('profRecordText').textContent = `Matches Won: ${userProfile.wins} • Boards: ${userProfile.boardsWon} • Streak: ${userProfile.streak}`;
+
+      document.getElementById('inputPlayerName').value = userProfile.name;
+      document.getElementById('inputPlayerEmail').value = userProfile.email;
+      document.getElementById('emailVerifiedRow').style.display = userProfile.emailVerified ? 'block' : 'none';
+
+      document.querySelectorAll('#avatarGrid .avatar-opt').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.av === userProfile.avatar);
+      });
+
+      if (!state.players[0].isAI) {
+        state.players[0].name = userProfile.name;
+        state.players[0].avatar = userProfile.avatar;
+        state.players[0].verified = userProfile.emailVerified;
+        state.players[0].rank = getRankName(userProfile.xp);
+      }
+      updateHUD();
+    }
+
+    /* ============================================================
+       TOASTS, LOGS & MODALS
+    ============================================================ */
+    let toastTimer = null;
+    function showToast(text, type = 'info') {
+      const el = document.getElementById('boardToast');
+      el.textContent = text;
+      el.style.borderColor = type === 'foul' ? 'var(--accent-red)' : type === 'queen' ? '#e84566' : 'var(--border-gold)';
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function addLog(text, type = 'info') {
+      const log = document.getElementById('eventLog');
+      const item = document.createElement('div');
+      item.className = 'event-item ' + (type === 'foul' ? 'foul' : type === 'queen' ? 'queen' : type === 'win' ? 'win' : '');
+      item.textContent = text;
+      log.prepend(item);
+      while (log.children.length > 25) {
+        log.removeChild(log.lastChild);
+      }
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach(bg => {
+      bg.addEventListener('click', (e) => {
+        if (e.target === bg && bg.id !== 'modalResult') {
+          bg.classList.remove('open');
+        }
+      });
+    });
+
+    function showResultModal(winnerIdx, reason, remLoser, queenBonus, totalPts, matchWon, rewardText) {
+      const winner = state.players[winnerIdx];
+      document.getElementById('resEmoji').textContent = matchWon ? '🏆' : '🎯';
+      document.getElementById('resTitle').textContent = matchWon
+        ? `${winner.name} Wins the Match!`
+        : `${winner.name} Wins Board ${state.boardNumber}!`;
+      document.getElementById('resSubtitle').textContent = reason;
+
+      const rows = [
+        ['Opponent Pieces Left', `${remLoser} pts`],
+        ['Queen Bonus', queenBonus > 0 ? `+${queenBonus} pts` : '0 pts'],
+        ['Board Points Earned', `+${totalPts} pts`],
+        ['Match Score', `${state.players[0].name}: ${state.players[0].score}  —  ${state.players[1].name}: ${state.players[1].score}`]
+      ];
+      if (rewardText) rows.push(['Rewards Earned', rewardText]);
+
+      document.getElementById('resBreakdown').innerHTML = rows
+        .map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`)
+        .join('');
+
+      const nextBtn = document.getElementById('btnNextBoard');
+      nextBtn.textContent = matchWon ? 'Play New Match' : `Start Board ${state.boardNumber + 1} →`;
+      nextBtn.onclick = () => {
+        closeModal('modalResult');
+        if (matchWon) {
+          resetMatch(state.mode, { keepOnlineMeta: state.mode === 'ONLINE' });
+        } else {
+          state.boardNumber += 1;
+          resetBoard(true);
+        }
+      };
+
+      openModal('modalResult');
+    }
+
+    /* ============================================================
+       BUTTON & MODAL EVENT WIRING
+    ============================================================ */
+    // Modes Modal
+    let selectedMode = 'AI';
+    document.getElementById('btnOpenModes').addEventListener('click', () => openModal('modalModes'));
+    document.querySelectorAll('.mode-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.mode-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        selectedMode = opt.dataset.mode;
+        document.getElementById('aiConfigBox').style.display = selectedMode === 'AI' ? 'block' : 'none';
+        document.getElementById('matchTargetBox').style.display = selectedMode === 'PRACTICE' ? 'none' : 'block';
+      });
+    });
+
+    document.getElementById('btnApplyMode').addEventListener('click', () => {
+      state.aiDifficulty = document.getElementById('selectAiDiff').value;
+      state.matchTarget = Number(document.getElementById('selectMatchTarget').value) || 15;
+      closeModal('modalModes');
+      if (selectedMode === 'ONLINE') {
+        openOnlineModal();
+      } else {
+        resetMatch(selectedMode);
+      }
+    });
+
+    // Profile & Serverless Email OTP Auth
+    document.getElementById('btnOpenProfile').addEventListener('click', () => {
+      updateProfileUI();
+      openModal('modalProfile');
+    });
+
+    document.querySelectorAll('#avatarGrid .avatar-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#avatarGrid .avatar-opt').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        userProfile.avatar = btn.dataset.av;
+      });
+    });
+
+    document.getElementById('btnSendOtp').addEventListener('click', () => {
+      const email = document.getElementById('inputPlayerEmail').value.trim().toLowerCase();
+      if (!email || !email.includes('@') || !email.includes('.')) {
+        showToast('Enter a valid email address first.', 'foul');
+        return;
+      }
+      pendingOtp = generateOtp6();
+      pendingOtpEmail = email;
+      document.getElementById('otpPreviewCode').textContent = pendingOtp;
+      document.getElementById('inputOtpCode').value = '';
+      document.getElementById('otpVerifyBox').style.display = 'block';
+    });
+
+    document.getElementById('btnVerifyOtp').addEventListener('click', async () => {
+      const entered = document.getElementById('inputOtpCode').value.trim();
+      if (entered !== pendingOtp || !pendingOtp) {
+        showToast('Verification code mismatch!', 'foul');
+        return;
+      }
+      userProfile.email = pendingOtpEmail;
+      userProfile.emailVerified = true;
+      userProfile.emailHash = await sha256Hex(pendingOtpEmail);
+      saveProfile(userProfile);
+      document.getElementById('otpVerifyBox').style.display = 'none';
+      updateProfileUI();
+      showToast('Email verified cleanly!');
+    });
+
+    document.getElementById('btnSaveProfile').addEventListener('click', () => {
+      const newName = document.getElementById('inputPlayerName').value.trim() || 'Player 1';
+      userProfile.name = newName;
+      saveProfile(userProfile);
+      updateProfileUI();
+      closeModal('modalProfile');
+      showToast('Profile saved!');
+    });
+
+    document.getElementById('btnDailyBonus').addEventListener('click', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      if (userProfile.lastBonusDay === today) {
+        showToast('Already claimed today! Come back tomorrow.');
+        return;
+      }
+      userProfile.lastBonusDay = today;
+      userProfile.coins += 100;
+      saveProfile(userProfile);
+      updateProfileUI();
+      Sound.chime('win');
+      showToast('+100 Study Break Coins added!');
+    });
+
+    // Online Room Modal
+    function openOnlineModal() {
+      const needAuth = !userProfile.emailVerified;
+      document.getElementById('onlineAuthWarning').style.display = needAuth ? 'block' : 'none';
+      document.getElementById('onlineControlsBox').style.display = needAuth ? 'none' : 'block';
+      openModal('modalOnline');
+    }
+
+    document.getElementById('btnOpenOnline').addEventListener('click', openOnlineModal);
+    document.getElementById('btnGoVerifyEmail').addEventListener('click', () => {
+      closeModal('modalOnline');
+      updateProfileUI();
+      openModal('modalProfile');
+    });
+
+    document.querySelectorAll('[data-otab]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('[data-otab]').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const isHost = tab.dataset.otab === 'host';
+        document.getElementById('onlineTabHost').style.display = isHost ? 'block' : 'none';
+        document.getElementById('onlineTabJoin').style.display = isHost ? 'none' : 'block';
+      });
+    });
+
+    document.getElementById('btnCreateRoom').addEventListener('click', () => {
+      Net.createRoom(document.getElementById('inputInviteEmail').value);
+    });
+
+    document.getElementById('btnCopyInvite').addEventListener('click', () => {
+      const url = Net.buildInviteUrl(state.net.roomCode, '');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Invite link copied!')).catch(() => {});
+      }
+    });
+
+    document.getElementById('btnPlayWithAiWait').addEventListener('click', () => {
+      closeModal('modalOnline');
+      showToast('Playing with Smart AI until human joins!');
+    });
+
+    document.getElementById('btnLeaveRoom').addEventListener('click', () => {
+      Net.send({ type: 'LEAVE' });
+      document.getElementById('hostRoomActiveBox').style.display = 'none';
+      resetMatch('AI');
+      closeModal('modalOnline');
+    });
+
+    document.getElementById('btnJoinRoom').addEventListener('click', () => {
+      const code = document.getElementById('inputJoinCode').value;
+      const tok = document.getElementById('inputJoinToken').value;
+      Net.joinRoom(code, tok);
+    });
+
+    // Rules Modal Tabs
+    document.getElementById('btnOpenRules').addEventListener('click', () => openModal('modalRules'));
+    document.querySelectorAll('[data-rtab]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('[data-rtab]').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.rule-section').forEach(s => s.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.rtab).classList.add('active');
+      });
+    });
+
+    // Board Utilities
+    document.getElementById('btnRestartBoard').addEventListener('click', () => {
+      if (state.mode === 'ONLINE' && state.net.role === 'GUEST') {
+        showToast('Only the Room Host can re-rack an online board.');
+        return;
+      }
+      resetBoard(true);
+      showToast('Board re-racked!');
+    });
+
+    document.getElementById('btnPracticeClear').addEventListener('click', () => {
+      if (state.mode !== 'PRACTICE') return;
+      // Scatter 5 pieces around pockets for shot practice
+      state.pieces.forEach((p, idx) => {
+        if (idx < 6) {
+          p.pocketed = false;
+          p.vx = 0; p.vy = 0;
+          const pk = POCKETS[idx % 4];
+          const a = Math.atan2(400 - pk.y, 400 - pk.x) + (idx * 0.25 - 0.3);
+          p.x = pk.x + Math.cos(a) * (110 + idx * 18);
+          p.y = pk.y + Math.sin(a) * (110 + idx * 18);
+        } else {
+          p.pocketed = true;
+        }
+      });
+      placeStrikerForTurn(400);
+      updateHUD();
+      showToast('Target practice setup loaded!');
+    });
+
+    document.getElementById('btnToggleSound').addEventListener('click', (e) => {
+      Sound.setMuted(!Sound.isMuted());
+      e.currentTarget.textContent = Sound.isMuted() ? '🔇' : '🔊';
+    });
+
+    /* ============================================================
+       MAIN ANIMATION LOOP
+    ============================================================ */
+    let lastFrameTime = performance.now();
+
+    function gameLoop(now) {
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      if (state.phase === 'SHOOTING') {
+        const stillMoving = stepPhysics(dt);
+        if (!stillMoving) {
+          if (state.mode === 'ONLINE' && state.net.role === 'GUEST') {
+            // Guest waits briefly for Host's authoritative STATE_SYNC
+            state.phase = 'AIMING';
+          } else {
+            resolveShotTurn();
+          }
+        }
+      }
+
+      drawBoard();
+      requestAnimationFrame(gameLoop);
+    }
+
+    /* ============================================================
+       BOOT & URL INVITE PARSER
+    ============================================================ */
+    window.addEventListener('resize', resizeCanvasForHiDPI);
+    resizeCanvasForHiDPI();
+    updateProfileUI();
+    resetMatch('AI');
+
+    // Check URL for private room invite params (?room=XXXXXX&token=YYYY)
+    (function checkInviteParams() {
+      const params = new URLSearchParams(window.location.search);
+      const room = params.get('room');
+      const token = params.get('token') || '';
+      if (room) {
+        document.getElementById('inputJoinCode').value = room.toUpperCase();
+        document.getElementById('inputJoinToken').value = token;
+        document.querySelector('[data-otab="join"]').click();
+        openOnlineModal();
+      }
+    })();
+
+    requestAnimationFrame(gameLoop);
+  })();
+  </script>
+</body>
+</html>
+
+Key Features Included
+
+  - Realistic 2D Physics Engine: Fixed-substep (8 substeps/frame) elastic circle
+    collisions using authentic mass ratios (Striker = 2.75, Carrom Man = 1.0),
+    cushion rebounds, combined Coulomb + viscous boric-powder friction, pocket
+    capture suction animations, and zero-tunneling guarantees.
+  - Official Carrom Rules:
+      - Alternating break per board with automatic White (breaker) / Black
+        assignment.
+      - Queen & Covering: Pocketing the Red Queen requires covering it with your
+        own piece on the same or immediate next clean stroke; failing to cover
+        returns the Queen to center.
+      - Last Piece Rule & Fouls: Clearing your final piece while the Queen
+        remains on board forfeits the board; pocketing the striker triggers a
+        turn loss, returns own pieces/Queen from that stroke, and tracks 1 Due
+        Penalty piece until repaid.
+      - Match Scoring: 1 pt per opponent piece remaining + 3 pts for a covered
+        Queen, across Quick (1 Board), Standard (15 pts), or Official ICF (25
+        pts) matches.
+  - Smart Trajectory-Calculating AI (Easy, Medium, Pro): Evaluates candidate
+    baseline striker positions, computes ghost-ball cut angles, checks path
+    obstructions for both striker-to-target and target-to-pocket segments,
+    avoids striker scratch trajectories, respects Queen-covering and last-piece
+    constraints, and smoothly slides & aims before shooting.
+  - Serverless P2P Multiplayer & AI Fallback:
+      - Client-side SHA-256 email verification + local OTP verification in the
+        Profile modal (localStorage-backed).
+      - Host or join Private Rooms using PeerJS WebRTC (for cross-network play)
+        plus BroadcastChannel (for instant multi-tab local testing), optional
+        email-lock invite tokens, and mailto:/copyable invite links.
+      - Automatically activates Smart AI if you launch before an opponent joins
+        or if your opponent disconnects mid-match.
+  - Desktop & Mobile Controls: Unified Pointer Events (touch-action: none) for
+    slingshot drag-and-aim with live raycasted ghost-ball preview, pull-back
+    cancel zone, baseline tap-to-place, and a large tactile Striker Position
+    slider below the board.
