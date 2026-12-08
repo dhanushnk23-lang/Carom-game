@@ -3758,39 +3758,3 @@
 </body>
 </html>
 
-Key Features Included
-
-  - Realistic 2D Physics Engine: Fixed-substep (8 substeps/frame) elastic circle
-    collisions using authentic mass ratios (Striker = 2.75, Carrom Man = 1.0),
-    cushion rebounds, combined Coulomb + viscous boric-powder friction, pocket
-    capture suction animations, and zero-tunneling guarantees.
-  - Official Carrom Rules:
-      - Alternating break per board with automatic White (breaker) / Black
-        assignment.
-      - Queen & Covering: Pocketing the Red Queen requires covering it with your
-        own piece on the same or immediate next clean stroke; failing to cover
-        returns the Queen to center.
-      - Last Piece Rule & Fouls: Clearing your final piece while the Queen
-        remains on board forfeits the board; pocketing the striker triggers a
-        turn loss, returns own pieces/Queen from that stroke, and tracks 1 Due
-        Penalty piece until repaid.
-      - Match Scoring: 1 pt per opponent piece remaining + 3 pts for a covered
-        Queen, across Quick (1 Board), Standard (15 pts), or Official ICF (25
-        pts) matches.
-  - Smart Trajectory-Calculating AI (Easy, Medium, Pro): Evaluates candidate
-    baseline striker positions, computes ghost-ball cut angles, checks path
-    obstructions for both striker-to-target and target-to-pocket segments,
-    avoids striker scratch trajectories, respects Queen-covering and last-piece
-    constraints, and smoothly slides & aims before shooting.
-  - Serverless P2P Multiplayer & AI Fallback:
-      - Client-side SHA-256 email verification + local OTP verification in the
-        Profile modal (localStorage-backed).
-      - Host or join Private Rooms using PeerJS WebRTC (for cross-network play)
-        plus BroadcastChannel (for instant multi-tab local testing), optional
-        email-lock invite tokens, and mailto:/copyable invite links.
-      - Automatically activates Smart AI if you launch before an opponent joins
-        or if your opponent disconnects mid-match.
-  - Desktop & Mobile Controls: Unified Pointer Events (touch-action: none) for
-    slingshot drag-and-aim with live raycasted ghost-ball preview, pull-back
-    cancel zone, baseline tap-to-place, and a large tactile Striker Position
-    slider below the board.
